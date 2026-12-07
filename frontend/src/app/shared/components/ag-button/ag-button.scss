@@ -1,0 +1,48 @@
+:host {
+  display: inline-block;
+}
+
+.ag-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  min-height: 42px;
+  padding: 10px 20px;
+
+  border: 1px solid transparent;
+  border-radius: var(--ag-radius);
+
+  background: var(--ag-primary);
+  color: white;
+
+  font-weight: 700;
+  font-size: 14px;
+
+  cursor: pointer;
+  transition: background 0.2s ease;
+
+  &:hover:not(:disabled) {
+    background: var(--ag-primary-hover);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--ag-secondary);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  &--outline {
+    background: white;
+    color: var(--ag-primary);
+    border-color: var(--ag-primary);
+
+    &:hover:not(:disabled) {
+      background: #f5f0ff;
+    }
+  }
+}

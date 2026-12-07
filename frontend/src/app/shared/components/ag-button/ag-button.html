@@ -1,0 +1,11 @@
+<button
+  class="ag-button"
+  [class.ag-button--primary]="variant === 'primary'"
+  [class.ag-button--secondary]="variant === 'secondary'"
+  [class.ag-button--outline]="variant === 'outline'"
+  [type]="type"
+  [disabled]="disabled"
+  (click)="onClick()"
+>
+  <ng-content></ng-content>
+</button>
