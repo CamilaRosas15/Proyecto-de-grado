@@ -1,0 +1,165 @@
+
+<main class="login-page">
+
+  <section class="brand-panel">
+    <div class="brand-header">
+      <span class="brand-icon" aria-hidden="true">✈</span>
+      <div>
+        <div class="brand-name">AGAPEX</div>
+        <span class="brand-subtitle">Transporte Empresarial</span>
+      </div>
+    </div>
+
+    <div class="brand-content">
+      <span class="eyebrow">PLATAFORMA DE GESTIÓN</span>
+
+      <h1>
+        Conectamos personas,
+        <span>organizamos trayectos.</span>
+      </h1>
+
+      <p>
+        Una plataforma para gestionar el transporte
+        de personal de manera organizada y eficiente.
+      </p>
+
+      <div class="features">
+        <div class="feature">
+          <span class="feature-icon">▦</span>
+          <span>Programación de servicios</span>
+        </div>
+
+        <div class="feature">
+          <span class="feature-icon">♙</span>
+          <span>Gestión de personal</span>
+        </div>
+
+        <div class="feature">
+          <span class="feature-icon">↗</span>
+          <span>Seguimiento de traslados</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="brand-footer">
+      Sistema de gestión de transporte de personal
+    </div>
+  </section>
+
+  <section class="form-panel">
+    <div class="login-card">
+
+      <div class="mobile-brand">
+        <span aria-hidden="true">✈</span> AGAPEX
+      </div>
+
+      <span class="welcome-label">BIENVENIDO</span>
+
+      <h2>Iniciar sesión</h2>
+
+      <p class="form-description">
+        Ingresa tus credenciales para acceder
+        a la plataforma Agapex.
+      </p>
+
+      <form
+        #form="ngForm"
+        (ngSubmit)="iniciarSesion()"
+        class="login-form"
+      >
+
+        <div class="field">
+          <label for="email">Correo electrónico</label>
+
+          <input
+            id="email"
+            name="email"
+            type="email"
+            [(ngModel)]="email"
+            placeholder="ejemplo@correo.com"
+            autocomplete="username"
+            required
+            email
+          />
+        </div>
+
+        <div class="field">
+          <label for="password">Contraseña</label>
+
+          <div class="password-field">
+            <input
+              id="password"
+              name="password"
+              [type]="mostrarPassword ? 'text' : 'password'"
+              [(ngModel)]="password"
+              placeholder="Ingresa tu contraseña"
+              autocomplete="current-password"
+              required
+            />
+
+            <button
+              type="button"
+              class="toggle-password"
+              (click)="cambiarVisibilidad()"
+              [attr.aria-label]="mostrarPassword
+                ? 'Ocultar contraseña'
+                : 'Mostrar contraseña'"
+            >
+              {{ mostrarPassword ? 'Ocultar' : 'Mostrar' }}
+            </button>
+          </div>
+        </div>
+
+        <div class="form-options">
+          <label class="remember">
+            <input
+              type="checkbox"
+              name="recordar"
+              [(ngModel)]="recordarSesion"
+            />
+            Recordar mi sesión
+          </label>
+
+          <button
+            type="button"
+            class="text-button"
+            (click)="recuperarPassword()"
+          >
+            ¿Olvidaste tu contraseña?
+          </button>
+        </div>
+
+        <button
+          class="submit-button"
+          type="submit"
+          [disabled]="form.invalid"
+        >
+          Iniciar sesión
+        </button>
+
+      </form>
+
+      @if (mensaje) {
+        <p class="notice" role="status">
+          {{ mensaje }}
+        </p>
+      }
+
+      <div class="register">
+        ¿Es tu primera vez?
+        <button
+          type="button"
+          class="text-button"
+          (click)="crearCuenta()"
+        >
+          Crear cuenta
+        </button>
+      </div>
+
+      <p class="security-text">
+        Acceso a la plataforma Agapex
+      </p>
+    </div>
+  </section>
+
+</main>
