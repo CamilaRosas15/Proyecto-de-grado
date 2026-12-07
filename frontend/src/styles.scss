@@ -1,1 +1,43 @@
-/* You can add global styles to this file, and also import other style files */
+
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
+
+:root {
+  /* Colores de Agapex */
+  --ag-primary: #7c3aed;
+  --ag-primary-hover: #6d28d9;
+  --ag-secondary: #2563eb;
+  --ag-sidebar: #18244d;
+
+  /* Superficies */
+  --ag-background: #f5f7fc;
+  --ag-surface: #ffffff;
+
+  /* Textos */
+  --ag-text: #1f2937;
+  --ag-text-muted: #64748b;
+
+  /* Bordes */
+  --ag-border: #e2e8f0;
+
+  /* Diseño */
+  --ag-radius: 10px;
+  --ag-font: 'Manrope', sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: var(--ag-font);
+  color: var(--ag-text);
+  background: var(--ag-background);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}

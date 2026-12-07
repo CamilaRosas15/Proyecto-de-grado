@@ -1,0 +1,98 @@
+.contenedor {
+  max-width: 1050px;
+  margin: 0 auto;
+  padding: 48px 24px;
+}
+
+.encabezado {
+  margin-bottom: 32px;
+
+  h1 {
+    margin: 12px 0;
+    color: var(--ag-sidebar);
+    font-size: 36px;
+    font-weight: 800;
+  }
+
+  p {
+    color: var(--ag-text-muted);
+    font-size: 15px;
+  }
+}
+
+.etiqueta {
+  color: var(--ag-primary);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.tarjeta {
+  background: var(--ag-surface);
+  border: 1px solid var(--ag-border);
+  border-radius: var(--ag-radius);
+
+  padding: 28px;
+  margin-bottom: 24px;
+
+  h2 {
+    margin: 0 0 12px;
+    font-size: 20px;
+  }
+}
+
+.descripcion {
+  color: var(--ag-text-muted);
+  font-size: 14px;
+  margin-bottom: 24px;
+}
+
+.grupo-botones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.mensaje {
+  margin-top: 24px;
+  padding: 12px 16px;
+
+  background: #f5f3ff;
+  color: var(--ag-primary);
+
+  border-radius: var(--ag-radius);
+  font-weight: 600;
+}
+
+.colores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 28px;
+}
+
+.color-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.muestra {
+  width: 110px;
+  height: 65px;
+  border-radius: 8px;
+}
+
+.primario {
+  background: var(--ag-primary);
+}
+
+.secundario {
+  background: var(--ag-secondary);
+}
+
+.lateral {
+  background: var(--ag-sidebar);
+}
