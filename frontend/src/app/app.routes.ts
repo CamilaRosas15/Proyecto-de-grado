@@ -9,8 +9,20 @@ export const routes: Routes = [
   {
     path: 'login',
     loadComponent: () =>
-      import('./features/auth/pages/login/login')
+      import('./features/auth/login/login')
         .then(m => m.Login)
+  },
+  {
+    path: 'admin',
+    loadComponent: () =>
+      import('./pages/admin/admin')
+        .then(m => m.Admin)
+  },
+  {
+    path: 'planning-agapex',
+    loadComponent: () =>
+      import('./pages/planning-agapex/planning-agapex')
+        .then(m => m.PlanningAgapex)
   },
   {
     path: '**',
