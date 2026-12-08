@@ -117,3 +117,91 @@
 .ag-content {
   min-height: calc(100vh - 58px);
 }
+
+
+.ag-mobile {
+  --primary: #082b57;
+  --accent: #d6284b;
+
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  background: #f5f6fa;
+  color: #172033;
+
+  &--passenger {
+    --primary: #512b91;
+    --accent: #7137c5;
+  }
+
+  &__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px;
+    background: var(--primary);
+    color: white;
+  }
+
+  &__brand {
+    h1 {
+      margin: 0;
+      font-size: 23px;
+    }
+
+    span {
+      font-size: 11px;
+    }
+  }
+
+  &__bell {
+    font-size: 24px;
+  }
+
+  &__welcome {
+    padding: 24px 20px 12px;
+
+    h2 {
+      margin: 0 0 6px;
+      font-size: 22px;
+    }
+
+    p {
+      margin: 0;
+      color: #667085;
+  }
+  }
+
+  &__content {
+    flex: 1;
+    padding: 16px 20px;
+  }
+
+  &__navigation {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    background: white;
+    border-top: 1px solid #e5e7eb;
+    padding: 10px 4px max(10px, env(safe-area-inset-bottom));
+  }
+
+  &__link {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    color: #667085;
+    text-decoration: none;
+    font-size: 11px;
+    text-align: center;
+
+    &--active {
+      color: var(--accent);
+      font-weight: 700;
+    }
+  }
+
+  &__icon {
+    font-size: 22px;
+  }
+}
