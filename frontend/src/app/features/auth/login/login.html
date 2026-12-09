@@ -58,8 +58,7 @@
       <h2>Iniciar sesión</h2>
 
       <p class="form-description">
-        Ingresa tus credenciales para acceder
-        a la plataforma Agapex.
+        Ingresa tus credenciales para acceder a la plataforma Agapex.
       </p>
 
       <form
@@ -129,12 +128,8 @@
           </button>
         </div>
 
-        <button
-          class="submit-button"
-          type="submit"
-          [disabled]="form.invalid"
-        >
-          Iniciar sesión
+        <button class="submit-button" type="submit" [disabled]="form.invalid || cargando">
+          {{ cargando ? 'Ingresando...' : 'Iniciar sesión' }}
         </button>
 
       </form>
@@ -144,17 +139,6 @@
           {{ mensaje }}
         </p>
       }
-
-      <div class="register">
-        ¿Es tu primera vez?
-        <button
-          type="button"
-          class="text-button"
-          (click)="crearCuenta()"
-        >
-          Crear cuenta
-        </button>
-      </div>
 
       <p class="security-text">
         Acceso a la plataforma Agapex
