@@ -4,15 +4,17 @@ import { AppService } from './app.service';
 import { ConfigModule } from '@nestjs/config';
 import { SupabaseService } from './supabase/supabase.service';
 import { AuthController } from './auth/auth.controller';
-
+import { UsersModule } from './users/users.module';
+import { AuthService } from './auth/auth.service';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-    })
+    }),
+    UsersModule,
   ],
   controllers: [AppController, AuthController],
-  providers: [AppService,SupabaseService],
+  providers: [AppService,SupabaseService, AuthService],
 })
 export class AppModule {}
