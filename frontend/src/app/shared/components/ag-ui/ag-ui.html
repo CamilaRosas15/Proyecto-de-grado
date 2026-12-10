@@ -1,0 +1,51 @@
+<div class="ag-layout">
+
+  <aside class="ag-sidebar">
+    <div class="ag-brand">
+      <div class="ag-brand__logo">
+        AGAPEX<span class="ag-brand__accent">❯</span>
+      </div>
+      <span class="ag-brand__subtitle">
+        Transporte Empresarial
+      </span>
+    </div>
+
+    <div class="ag-sidebar__main">
+      <span class="ag-main-icon">{{ mainIcon }}</span>
+      <span>{{ mainLabel }}</span>
+    </div>
+  </aside>
+
+  <div class="ag-workspace">
+
+    <header class="ag-header">
+      <div class="ag-header__section">
+        <span class="ag-header__icon">{{ mainIcon }}</span>
+        <span class="ag-header__title">
+          {{ profileName }}
+        </span>
+      </div>
+
+      <div class="ag-header__user">
+        <span class="ag-notification" aria-label="Notificaciones">
+          ♧
+        </span>
+
+        <span class="ag-avatar">
+          {{ userInitials }}
+        </span>
+
+        <span class="ag-username">
+          {{ userName }}
+        </span>
+
+        <span class="ag-chevron">⌄</span>
+      </div>
+    </header>
+
+    <main class="ag-content">
+      <ng-content></ng-content>
+    </main>
+
+  </div>
+</div>
