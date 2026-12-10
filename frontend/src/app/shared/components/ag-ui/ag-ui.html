@@ -1,4 +1,5 @@
-<div class="ag-layout">
+@if (layout === 'desktop') {
+  <div class="ag-layout">
 
   <aside class="ag-sidebar">
     <div class="ag-brand">
@@ -14,6 +15,22 @@
       <span class="ag-main-icon">{{ mainIcon }}</span>
       <span>{{ mainLabel }}</span>
     </div>
+
+    @if (desktopNavItems.length > 0) {
+      <nav class="ag-sidebar__navigation" aria-label="Menú principal">
+        @for (item of desktopNavItems; track item.route) {
+          <button
+            type="button"
+            class="ag-sidebar__link"
+            (click)="onDesktopNavClick(item.route)">
+
+            <span class="ag-sidebar__icon">{{ item.icon }}</span>
+            <span>{{ item.label }}</span>
+          </button>
+        }
+      </nav>
+    }
+
   </aside>
 
   <div class="ag-workspace">
@@ -44,8 +61,51 @@
     </header>
 
     <main class="ag-content">
-      <ng-content></ng-content>
+      <ng-content select="[desktopContent]"></ng-content>
     </main>
 
+    </div>
   </div>
-</div>
+}
+
+
+@if (layout === 'mobile') {
+  <div
+    class="ag-mobile"
+    [class.ag-mobile--driver]="mobileTheme === 'driver'"
+    [class.ag-mobile--passenger]="mobileTheme === 'passenger'">
+
+    <header class="ag-mobile__header">
+      <div class="ag-mobile__brand">
+        <h1>AGAPEX</h1>
+        <span>Transporte de Personal</span>
+      </div>
+
+      <span class="ag-mobile__bell" aria-hidden="true">♧</span>
+    </header>
+
+    <section class="ag-mobile__welcome">
+      <h2>Hola, {{ userName }}</h2>
+      <p>{{ mobileTitle }}</p>
+    </section>
+
+    <main class="ag-mobile__content">
+      <ng-content select="[mobileContent]"></ng-content>
+    </main>
+
+    <nav class="ag-mobile__navigation" aria-label="Navegación principal">
+      @for (item of mobileNavItems; track item.route) {
+        <a
+          [routerLink]="item.route"
+          routerLinkActive="ag-mobile__link--active"
+          [routerLinkActiveOptions]="{ exact: true }"
+          class="ag-mobile__link">
+
+          <span class="ag-mobile__icon">{{ item.icon }}</span>
+          <span>{{ item.label }}</span>
+        </a>
+      }
+    </nav>
+
+  </div>
+}
