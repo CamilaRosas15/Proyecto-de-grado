@@ -15,6 +15,22 @@
       <span class="ag-main-icon">{{ mainIcon }}</span>
       <span>{{ mainLabel }}</span>
     </div>
+
+    @if (desktopNavItems.length > 0) {
+      <nav class="ag-sidebar__navigation" aria-label="Menú principal">
+        @for (item of desktopNavItems; track item.route) {
+          <button
+            type="button"
+            class="ag-sidebar__link"
+            (click)="onDesktopNavClick(item.route)">
+
+            <span class="ag-sidebar__icon">{{ item.icon }}</span>
+            <span>{{ item.label }}</span>
+          </button>
+        }
+      </nav>
+    }
+
   </aside>
 
   <div class="ag-workspace">
@@ -45,7 +61,7 @@
     </header>
 
     <main class="ag-content">
-      <ng-content></ng-content>
+      <ng-content select="[desktopContent]"></ng-content>
     </main>
 
     </div>
@@ -74,7 +90,7 @@
     </section>
 
     <main class="ag-mobile__content">
-      <ng-content></ng-content>
+      <ng-content select="[mobileContent]"></ng-content>
     </main>
 
     <nav class="ag-mobile__navigation" aria-label="Navegación principal">

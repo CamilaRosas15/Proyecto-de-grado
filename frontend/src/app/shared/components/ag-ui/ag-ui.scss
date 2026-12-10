@@ -55,6 +55,47 @@
   font-size: 18px;
 }
 
+
+.ag-sidebar__navigation {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0 8px;
+}
+
+.ag-sidebar__link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 6px;
+  color: #d4d9e6;
+  text-decoration: none;
+  font-size: 13px;
+  transition: background 0.2s;
+  width: 100%;
+  border: none;
+  background: transparent;
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+
+  &:hover {
+    background: #ffffff15;
+    color: #ffffff;
+  }
+
+  &--active {
+    background: #ffffff20;
+    color: #ffffff;
+    font-weight: 600;
+  }
+}
+
+.ag-sidebar__icon {
+  font-size: 18px;
+}
+
 .ag-workspace {
   flex: 1;
   min-width: 0;

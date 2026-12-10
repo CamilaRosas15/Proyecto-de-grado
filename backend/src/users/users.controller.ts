@@ -1,5 +1,4 @@
-
-import {Controller,Post,Body,Headers,ForbiddenException,} from '@nestjs/common';
+import {Controller,Get,Post,Body,Headers,ForbiddenException,} from '@nestjs/common';
 import { UsersService } from './users.service';
 import { AuthService } from '../auth/auth.service';
 import { CreateUserDto } from './dto/create-user.dto';
@@ -18,8 +17,6 @@ export class UsersController {
   ) {
     const usuario = await this.authService.getCurrentUser(authorization);
 
-    console.log('Rol recibido:', usuario.roles);
-
     const roles = usuario.roles as | { nombre: string } | { nombre: string }[] | null;
 
     const rol = Array.isArray(roles) ? roles[0]?.nombre : roles?.nombre;
@@ -30,8 +27,25 @@ export class UsersController {
       );
     }
 
-    return {
-      mensaje: 'Administradora autorizada',
-    };
+    return this.usersService.createUser(createUserDto);
+  }
+
+  @Get('areas')
+  async getAreas(
+    @Headers('authorization') authorization: string,
+  ) {
+    const usuario = await this.authService.getCurrentUser(authorization);
+
+    const roles = usuario.roles as | { nombre: string } | { nombre: string }[] | null;
+
+    const rol = Array.isArray(roles) ? roles[0]?.nombre : roles?.nombre;
+
+    if (rol !== 'ADMINISTRADORA') {
+      throw new ForbiddenException(
+        'No tienes permisos para consultar las áreas',
+      );
+    }
+
+    return this.usersService.getAreas();
   }
 }

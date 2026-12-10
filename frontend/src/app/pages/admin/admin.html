@@ -3,5 +3,36 @@
   userName="Administradora 01"
   userInitials="AA"
   mainLabel="Administradora AGAPEX"
-  mainIcon="⌂">
+  mainIcon="⌂"
+  [desktopNavItems]="desktopNavItems"
+  (desktopNavClick)="cambiarVista($event)">
+
+  <section
+    desktopContent
+    class="admin-content"
+    [hidden]="vistaActual() !== 'crear-cuenta'">
+
+    <h2>Crear cuenta</h2>
+    <p>Selecciona el tipo de usuario que deseas registrar.</p>
+
+    <div class="cuentas-grid">
+      <button type="button" class="cuenta-card">
+        ✈️ Planificadora BOA
+      </button>
+
+      <button type="button" class="cuenta-card">
+        📋 Planificadora AGAPEX
+      </button>
+
+      <button type="button" class="cuenta-card">
+        👥 Pasajeros
+      </button>
+
+      <button type="button" class="cuenta-card">
+        🛡️ Administradoras
+      </button>
+    </div>
+
+  </section>
+
 </app-ag-ui>

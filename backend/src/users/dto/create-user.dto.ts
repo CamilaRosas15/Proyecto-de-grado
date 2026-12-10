@@ -3,4 +3,6 @@ export class CreateUserDto {
   apellidos!: string;
   email!: string;
   rol_id!: string;
+  area_id?: string;
+  grupo?: string;
 }

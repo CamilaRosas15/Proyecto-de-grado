@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, Output, EventEmitter } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 
 @Component({
@@ -14,6 +14,12 @@ export class AgUi {
   @Input() mainLabel = '';
   @Input() mainIcon = '';
   @Input() userInitials = '';
+  @Input() desktopNavItems: { label: string; icon: string; route: string;}[] = [];
+  @Output() desktopNavClick = new EventEmitter<string>();
+
+  onDesktopNavClick(route: string) {
+    this.desktopNavClick.emit(route);
+  }
 
   @Input() layout: 'desktop' | 'mobile' = 'desktop';
 
