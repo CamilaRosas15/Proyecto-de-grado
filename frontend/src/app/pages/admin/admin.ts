@@ -1,5 +1,5 @@
 
-import { Component, signal } from '@angular/core';
+import { Component } from '@angular/core';
 import { AgUi } from '../../shared/components/ag-ui/ag-ui';
 
 @Component({
@@ -10,7 +10,8 @@ import { AgUi } from '../../shared/components/ag-ui/ag-ui';
   styleUrl: './admin.scss'
 })
 export class Admin {
-  vistaActual = signal<'inicio' | 'crear-cuenta'>('inicio');
+
+  vistaActual: 'inicio' | 'crear-cuenta' | 'formulario-boa' = 'inicio';
 
   desktopNavItems = [
     {
@@ -21,11 +22,16 @@ export class Admin {
   ];
 
   cambiarVista(vista: string) {
-    console.log('Se hizo clic en:', vista);
-
     if (vista === 'crear-cuenta') {
-      this.vistaActual.set('crear-cuenta');
-      console.log('Vista actual:', this.vistaActual());
+      this.vistaActual = 'crear-cuenta';
     }
+  }
+
+  abrirFormularioBoa() {
+    this.vistaActual = 'formulario-boa';
+  }
+
+  volverACuentas() {
+    this.vistaActual = 'crear-cuenta';
   }
 }

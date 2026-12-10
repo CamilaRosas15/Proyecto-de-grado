@@ -1,0 +1,64 @@
+
+.activar-container {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f4f7fb;
+  padding: 24px;
+}
+
+.activar-card {
+  width: 100%;
+  max-width: 420px;
+  padding: 36px;
+  background: white;
+  border-radius: 14px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+
+  h1 {
+    color: #16365c;
+    font-size: 26px;
+    margin-bottom: 12px;
+  }
+
+  p {
+    color: #64748b;
+    margin-bottom: 24px;
+  }
+
+  label {
+    display: block;
+    margin: 16px 0 8px;
+    font-weight: 600;
+  }
+
+  input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+  }
+
+  button {
+    width: 100%;
+    margin-top: 24px;
+    padding: 13px;
+    border: none;
+    border-radius: 8px;
+    background: #16365c;
+    color: white;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+  }
+
+  .mensaje {
+    margin-top: 18px;
+    color: #b45309;
+  }
+}

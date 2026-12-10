@@ -1,4 +1,3 @@
-
 import { Component, ChangeDetectorRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
@@ -76,6 +75,10 @@ async iniciarSesion() {
 
     if (usuario.roles?.nombre === 'ADMINISTRADORA') {
       await this.router.navigateByUrl('/admin');
+
+    } else if (usuario.roles?.nombre === 'RESPONSABLE_AEROLINEA') {
+      await this.router.navigateByUrl('/planning-aerolinea');
+
     } else {
       await this.auth.signOut();
       this.mensaje = 'Tu perfil todavía no está habilitado.';
@@ -91,10 +94,40 @@ async iniciarSesion() {
     }
   }
 
+  async recuperarPassword(): Promise<void> {
+    if (this.cargando) return;
 
-  recuperarPassword(): void {
-    this.mensaje =
-      'La recuperación de contraseña se implementará con Supabase Auth.';
+    const email = this.email.trim().toLowerCase();
+
+    if (!email) {
+      this.mensaje = 'Primero escribe tu correo electrónico.';
+      this.cdr.markForCheck();
+      return;
+    }
+
+    this.cargando = true;
+    this.mensaje = 'Enviando correo de recuperación...';
+    this.cdr.markForCheck();
+
+    try {
+      const { error } = await this.auth.recuperarPassword(email);
+
+      if (error) {
+        this.mensaje =
+          'No se pudo enviar el correo: ' + error.message;
+        return;
+      }
+
+      this.mensaje =
+        'Si el correo está registrado, recibirás un enlace para establecer tu contraseña.';
+
+    } catch {
+      this.mensaje = 'Ocurrió un error al enviar el correo.';
+
+    } finally {
+      this.cargando = false;
+      this.cdr.markForCheck();
+    }
   }
 
   crearCuenta(): void {

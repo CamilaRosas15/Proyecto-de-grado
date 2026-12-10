@@ -110,8 +110,12 @@ export class UsersService {
       );
     }
 
+    
     const { data: invitacion, error: invitacionError } =
-      await supabase.auth.admin.inviteUserByEmail(email);
+      await supabase.auth.admin.inviteUserByEmail(email, {
+        redirectTo: 'http://localhost:4200/activar-cuenta'
+    });
+
 
     if (invitacionError || !invitacion.user) {
       throw new BadRequestException(

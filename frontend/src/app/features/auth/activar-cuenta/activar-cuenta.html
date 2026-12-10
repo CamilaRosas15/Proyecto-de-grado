@@ -1,0 +1,44 @@
+
+<div class="activar-container">
+  <div class="activar-card">
+    <h1>Activar cuenta AGAPEX</h1>
+
+    <p>
+      Bienvenida. Establece una contraseña
+      para acceder al sistema.
+    </p>
+
+    @if (sesionValida) {
+      <form (ngSubmit)="guardarPassword()">
+        <label for="password">Nueva contraseña</label>
+        <input
+          id="password"
+          type="password"
+          name="password"
+          [(ngModel)]="password"
+          minlength="8"
+          required
+        />
+
+        <label for="confirmarPassword">
+          Confirmar contraseña
+        </label>
+        <input
+          id="confirmarPassword"
+          type="password"
+          name="confirmarPassword"
+          [(ngModel)]="confirmarPassword"
+          required
+        />
+
+        <button type="submit" [disabled]="cargando">
+          {{ cargando ? 'Guardando...' : 'Establecer contraseña' }}
+        </button>
+      </form>
+    }
+
+    @if (mensaje) {
+      <p class="mensaje">{{ mensaje }}</p>
+    }
+  </div>
+</div>
