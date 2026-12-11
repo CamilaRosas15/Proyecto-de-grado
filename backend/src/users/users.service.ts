@@ -1,6 +1,7 @@
 import {Injectable,BadRequestException,ConflictException,InternalServerErrorException,} from '@nestjs/common';
 import { SupabaseService } from '../supabase/supabase.service';
 import { CreateUserDto } from './dto/create-user.dto';
+import { CreatePassengerDto } from './dto/create-passenger.dto';
 
 @Injectable()
 export class UsersService {
@@ -223,5 +224,220 @@ export class UsersService {
     }
 
     return data;
+  }
+
+  async createPassenger(dto: CreatePassengerDto) {
+    const supabase = this.supabaseService.client;
+
+    const nombres = dto.nombres?.trim();
+    const apellidos = dto.apellidos?.trim();
+    const email = dto.email?.trim().toLowerCase();
+    const password = dto.password;
+    const direccion = dto.direccion?.trim();
+    const areaId = dto.area_id?.trim();
+
+    if (!nombres || !apellidos || !email || !direccion || !areaId) {
+      throw new BadRequestException(
+        'Los nombres, apellidos, correo, dirección y área son obligatorios'
+      );
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      throw new BadRequestException('Correo inválido');
+    }
+
+    if (typeof password !== 'string' || password.length < 8) {
+      throw new BadRequestException(
+        'La contraseña debe tener al menos 8 caracteres'
+      );
+    }
+
+    const { data: rol, error: rolError } = await supabase
+      .from('roles')
+      .select('id')
+      .eq('nombre', 'PASAJERO')
+      .maybeSingle();
+
+    if (rolError || !rol) {
+      throw new InternalServerErrorException(
+        'No se encontró el rol PASAJERO'
+      );
+    }
+
+    const { data: area, error: areaError } = await supabase
+      .from('areas')
+      .select('id, activa')
+      .eq('id', areaId)
+      .maybeSingle();
+
+    if (areaError) {
+      throw new InternalServerErrorException(
+        'No se pudo verificar el área'
+      );
+    }
+
+    if (!area || !area.activa) {
+      throw new BadRequestException(
+        'El área seleccionada no existe o está inactiva'
+      );
+    }
+
+    const { data: existente, error: consultaError } = await supabase
+      .from('usuarios')
+      .select('id')
+      .eq('email', email)
+      .maybeSingle();
+
+    if (consultaError) {
+      throw new InternalServerErrorException(
+        'Error al verificar el correo'
+      );
+    }
+
+    if (existente) {
+      throw new ConflictException(
+        'El correo ya está registrado'
+      );
+    }
+
+    let usuarioId: string | null = null;
+    let authUserId: string | null = null;
+    let ubicacionId: string | null = null;
+    let pasajeroId: string | null = null;
+
+    try {
+      const resultado = await this.createUser({
+        nombres,
+        apellidos,
+        email,
+        password,
+        rol_id: rol.id
+      });
+
+      usuarioId = resultado.usuario.id;
+
+      const { data: usuario, error: usuarioError } = await supabase
+        .from('usuarios')
+        .select('auth_user_id')
+        .eq('id', usuarioId)
+        .single();
+
+      if (usuarioError || !usuario?.auth_user_id) {
+        throw new Error('No se pudo recuperar la cuenta Auth');
+      }
+
+      authUserId = usuario.auth_user_id;
+
+      const { data: ubicacion, error: ubicacionError } = await supabase
+        .from('ubicaciones')
+        .insert({
+          direccion,
+          enlace_mapa: dto.enlace_mapa?.trim() || null,
+          referencia: dto.referencia?.trim() || null
+        })
+        .select('id')
+        .single();
+
+      if (ubicacionError || !ubicacion) {
+        throw new Error(
+          ubicacionError?.message || 'Error al crear ubicación'
+        );
+      }
+
+      ubicacionId = ubicacion.id;
+
+      const { data: pasajero, error: pasajeroError } = await supabase
+        .from('pasajeros')
+        .insert({
+          usuario_id: usuarioId,
+          ubicacion_id: ubicacionId,
+          telefono: dto.telefono?.trim() || null,
+          estado: 'ACTIVO'
+        })
+        .select('id')
+        .single();
+
+      if (pasajeroError || !pasajero) {
+        throw new Error(
+          pasajeroError?.message || 'Error al crear pasajero'
+        );
+      }
+
+      pasajeroId = pasajero.id;
+
+      const fechaInicio = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'America/La_Paz',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).format(new Date());
+
+      const { error: asignacionError } = await supabase
+        .from('asignaciones_area')
+        .insert({
+          pasajero_id: pasajeroId,
+          area_id: area.id,
+          grupo: dto.grupo?.trim().toUpperCase() || null,
+          cargo: dto.cargo?.trim() || null,
+          fecha_inicio: fechaInicio,
+          fecha_fin: null
+        });
+
+      if (asignacionError) {
+        throw new Error(asignacionError.message);
+      }
+
+      return {
+        mensaje: 'Pasajero registrado correctamente',
+        usuario: resultado.usuario,
+        pasajero_id: pasajeroId
+      };
+
+    } catch (error) {
+      console.error('Error al registrar pasajero:', error);
+
+      if (pasajeroId) {
+        const { error: e } = await supabase
+          .from('pasajeros')
+          .delete()
+          .eq('id', pasajeroId);
+
+        if (e) console.error('Error al revertir pasajero:', e);
+      }
+
+      if (ubicacionId) {
+        const { error: e } = await supabase
+          .from('ubicaciones')
+          .delete()
+          .eq('id', ubicacionId);
+
+        if (e) console.error('Error al revertir ubicación:', e);
+      }
+
+      if (usuarioId) {
+        const { error: e } = await supabase
+          .from('usuarios')
+          .delete()
+          .eq('id', usuarioId);
+
+        if (e) console.error('Error al revertir usuario:', e);
+      }
+
+      if (authUserId) {
+        const { error: e } = await supabase.auth.admin
+          .deleteUser(authUserId);
+
+        if (e) console.error('Error al revertir Auth:', e);
+      }
+
+      if (error instanceof BadRequestException ||
+          error instanceof ConflictException) {
+        throw error;
+      }
+
+      throw new InternalServerErrorException(
+        'No se pudo completar el registro del pasajero'
+      );
+    }
   }
 }

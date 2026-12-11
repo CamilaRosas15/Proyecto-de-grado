@@ -14,7 +14,7 @@ import { Auth } from '../../core/services/auth';
 })
 export class Admin {
 
-  vistaActual: 'inicio' | 'crear-cuenta' | 'formulario-usuario' = 'inicio';
+  vistaActual: 'inicio' | 'crear-cuenta' | 'formulario-usuario' | 'formulario-pasajero' = 'inicio';
 
   tipoUsuario: 'AEROLINEA' | 'AGAPEX' | null = null;
 
@@ -29,6 +29,15 @@ export class Admin {
   areas: { id: string; nombre: string }[] = [];
   gruposDisponibles: string[] = [];
   roles: { id: string; nombre: string }[] = [];
+  
+  formularioPasajero = {
+    telefono: '',
+    direccion: '',
+    enlace_mapa: '',
+    referencia: '',
+    cargo: ''
+  };
+
 
   constructor(
     private readonly http: HttpClient,
@@ -60,6 +69,32 @@ export class Admin {
     if (tipo === 'AEROLINEA') {
       this.cargarAreas();
     }
+  }
+
+  registroPasajero() {
+    this.formulario = {
+      nombres: '',
+      apellidos: '',
+      email: '',
+      password: '',
+      area_id: '',
+      grupo: ''
+    };
+
+    this.formularioPasajero = {
+      telefono: '',
+      direccion: '',
+      enlace_mapa: '',
+      referencia: '',
+      cargo: ''
+    };
+
+    this.areas = [];
+    this.gruposDisponibles = [];
+
+    this.vistaActual = 'formulario-pasajero';
+
+    this.cargarAreas();
   }
 
   volverACuentas() {
@@ -204,6 +239,89 @@ export class Admin {
           : typeof mensaje === 'string'
             ? mensaje
             : 'No se pudo registrar el usuario.'
+      );
+    }
+  }
+
+  registrarFormulario() {
+    if (this.vistaActual === 'formulario-pasajero') {
+      this.registrarPasajero();
+      return;
+    }
+
+    this.registrarUsuario();
+  }
+
+
+  async registrarPasajero() {
+    try {
+      const { data, error } = await this.auth.getSession();
+
+      if (error || !data.session) {
+        alert('No hay una sesión activa.');
+        return;
+      }
+
+      const datosPasajero = {
+        nombres: this.formulario.nombres.trim(),
+        apellidos: this.formulario.apellidos.trim(),
+        email: this.formulario.email.trim(),
+        password: this.formulario.password,
+
+        telefono: this.formularioPasajero.telefono.trim(),
+        direccion: this.formularioPasajero.direccion.trim(),
+        enlace_mapa: this.formularioPasajero.enlace_mapa.trim(),
+        referencia: this.formularioPasajero.referencia.trim(),
+
+        area_id: this.formulario.area_id,
+        grupo: this.formulario.grupo,
+        cargo: this.areas.find( area => area.id === this.formulario.area_id )?.nombre ?? ''
+      };
+
+      await firstValueFrom(
+        this.http.post(
+          'http://localhost:3000/users/pasajeros',
+          datosPasajero,
+          {
+            headers: {
+              Authorization: `Bearer ${data.session.access_token}`
+            }
+          }
+        )
+      );
+
+      alert('Pasajero registrado correctamente.');
+
+      this.formulario = {
+        nombres: '',
+        apellidos: '',
+        email: '',
+        password: '',
+        area_id: '',
+        grupo: ''
+      };
+
+      this.formularioPasajero = {
+        telefono: '',
+        direccion: '',
+        enlace_mapa: '',
+        referencia: '',
+        cargo: ''
+      };
+
+      this.volverACuentas();
+
+    } catch (error: any) {
+      console.error('Error al registrar pasajero:', error);
+
+      const mensaje = error?.error?.message;
+
+      alert(
+        Array.isArray(mensaje)
+          ? mensaje.join(', ')
+          : typeof mensaje === 'string'
+            ? mensaje
+            : 'No se pudo registrar el pasajero.'
       );
     }
   }

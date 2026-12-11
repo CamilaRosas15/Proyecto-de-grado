@@ -2,6 +2,7 @@ import {Controller,Get,Post,Body,Headers,ForbiddenException,} from '@nestjs/comm
 import { UsersService } from './users.service';
 import { AuthService } from '../auth/auth.service';
 import { CreateUserDto } from './dto/create-user.dto';
+import { CreatePassengerDto } from './dto/create-passenger.dto';
 
 @Controller('users')
 export class UsersController {
@@ -9,6 +10,26 @@ export class UsersController {
     private readonly usersService: UsersService,
     private readonly authService: AuthService,
   ) {}
+
+  @Post('pasajeros')
+  async createPassenger(
+    @Headers('authorization') authorization: string,
+    @Body() createPassengerDto: CreatePassengerDto,
+  ) {
+    const usuario = await this.authService.getCurrentUser(authorization);
+
+    const roles = usuario.roles as | { nombre: string } | { nombre: string }[] | null;
+
+    const rol = Array.isArray(roles) ? roles[0]?.nombre : roles?.nombre;
+
+    if (rol !== 'ADMINISTRADORA') {
+      throw new ForbiddenException(
+        'No tienes permisos para registrar pasajeros',
+      );
+    }
+
+    return this.usersService.createPassenger(createPassengerDto);
+  }
 
   @Post()
   async createUser(
