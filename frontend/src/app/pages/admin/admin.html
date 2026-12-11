@@ -15,115 +15,157 @@
       <p>Selecciona el tipo de usuario que deseas registrar.</p>
 
       <div class="cuentas-grid">
-
-        <button
-          type="button"
-          class="cuenta-card"
-          (click)="abrirFormularioBoa()">
-          ✈️ Planificadora BOA
-        </button>
-
-        <button type="button" class="cuenta-card">
-          📋 Planificadora AGAPEX
-        </button>
-
-        <button type="button" class="cuenta-card">
-          👥 Pasajeros
-        </button>
-
-        <button type="button" class="cuenta-card">
-          🛡️ Administradoras
-        </button>
-
+        <button type="button" class="cuenta-card" (click)="abrirFormulario('AEROLINEA')"> ✈️ Planificadora BOA </button>
+        <button type="button" class="cuenta-card" (click)="abrirFormulario('AGAPEX')"> 📋 Planificadora AGAPEX</button>
+        <button type="button" class="cuenta-card" (click)="registroPasajero()"> 👥 Pasajeros </button>
+        <button type="button" class="cuenta-card">🛡️ Administradoras</button>
       </div>
     }
+    
+    @if (vistaActual === 'formulario-usuario' || vistaActual === 'formulario-pasajero') {
+      <button type="button" class="volver-btn" (click)="volverACuentas()">  ← Volver </button>
 
-    @if (vistaActual === 'formulario-boa') {
+      <h2>
+        @if (vistaActual === 'formulario-pasajero') {
+          Registrar pasajero
+        } @else {
+          Registrar Planificadora
+          {{ tipoUsuario === 'AEROLINEA' ? 'BOA' : 'AGAPEX' }}
+        }
+      </h2>
 
-      <button
-        type="button"
-        class="volver-btn"
-        (click)="volverACuentas()">
-        ← Volver
-      </button>
+      <p>
+        @if (vistaActual === 'formulario-pasajero') {
+          Completa los datos personales, ubicación y área laboral.
+        } @else {
+          Completa los datos para crear su cuenta de acceso.
+        }
+      </p>
 
-      <h2>Registrar Planificadora BOA</h2>
-      <p>Completa los datos de la responsable de área y grupo.</p>
-
-      <form class="formulario-boa">
+      <form class="formulario-boa" (ngSubmit)="registrarFormulario()">
 
         <div class="formulario-grid">
 
           <div class="campo">
             <label for="nombres">Nombres</label>
-            <input
-              id="nombres"
+            <input id="nombres" name="nombres"
               type="text"
+              [(ngModel)]="formulario.nombres"
               placeholder="Ingrese nombres"
               required>
           </div>
 
           <div class="campo">
             <label for="apellidos">Apellidos</label>
-            <input
-              id="apellidos"
+            <input id="apellidos" name="apellidos"
               type="text"
+              [(ngModel)]="formulario.apellidos"
               placeholder="Ingrese apellidos"
               required>
           </div>
 
           <div class="campo campo-completo">
             <label for="email">Correo electrónico</label>
-            <input
-              id="email"
+            <input id="email" name="email"
               type="email"
-              placeholder="ejemplo@boa.bo"
+              [(ngModel)]="formulario.email"
+              placeholder="ejemplo@correo.com"
               required>
           </div>
 
-          <div class="campo">
-            <label for="area">Área</label>
-            <select id="area" required>
-              <option value="">Seleccione un área</option>
-              <option value="trafico">Tráfico</option>
-              <option value="mantenimiento">Mantenimiento</option>
-              <option value="administracion">Administración</option>
-              <option value="carga">Carga</option>
-              <option value="rampa">Rampa</option>
-            </select>
+          <div class="campo campo-completo">
+            <label for="password">Contraseña inicial</label>
+            <input id="password" name="password"
+              type="password"
+              [(ngModel)]="formulario.password"
+              placeholder="Mínimo 8 caracteres"
+              minlength="8"
+              autocomplete="new-password"
+              required>
           </div>
 
-          <div class="campo">
-            <label for="grupo">Grupo</label>
-            <select id="grupo" required>
-              <option value="">Seleccione un grupo</option>
-              <option value="A">Grupo A</option>
-              <option value="B">Grupo B</option>
-              <option value="C">Grupo C</option>
-              <option value="D">Grupo D</option>
-            </select>
+          @if (vistaActual === 'formulario-usuario' && tipoUsuario === 'AEROLINEA') {
+            <div class="campo">
+              <label for="area">Área</label>
+              <select id="area" name="area_id" [(ngModel)]="formulario.area_id" (ngModelChange)="actualizarGrupos()" required>
+
+                <option value="">Seleccione un área</option>
+
+                @for (area of areas; track area.id) {
+                  <option [value]="area.id">
+                    {{ area.nombre }}
+                  </option>
+                }
+              </select>
+            </div>
+
+            <div class="campo">
+              <label for="grupo">Grupo</label>
+              <select id="grupo" name="grupo" [(ngModel)]="formulario.grupo" required>
+
+                <option value="">Seleccione un grupo</option>
+
+                @for (grupo of gruposDisponibles; track grupo) {
+                  <option [value]="grupo">
+                    Grupo {{ grupo }}
+                  </option>
+                }
+              </select>
+            </div>
+          }
+
+          @if (vistaActual === 'formulario-pasajero') {
+
+            <div class="campo">
+              <label for="telefono">Teléfono</label>
+              <input id="telefono" name="telefono" type="tel" [(ngModel)]="formularioPasajero.telefono" placeholder="Ingrese teléfono">
+            </div>
+
+            <div class="campo campo-completo">
+              <label for="direccion">Dirección</label>
+              <input id="direccion" name="direccion" type="text" [(ngModel)]="formularioPasajero.direccion" placeholder="Ingrese dirección" required>
+            </div>
+
+            <div class="campo">
+              <label for="enlace_mapa">Enlace de ubicación</label>
+              <input id="enlace_mapa" name="enlace_mapa" type="url" [(ngModel)]="formularioPasajero.enlace_mapa" placeholder="Enlace de Google Maps">
+            </div>
+
+            <div class="campo">
+              <label for="referencia">Referencia</label>
+              <input id="referencia" name="referencia" type="text" [(ngModel)]="formularioPasajero.referencia" placeholder="Referencia del domicilio">
           </div>
+
+            <div class="campo">
+              <label for="area_pasajero">Área laboral</label>
+              <select id="area_pasajero" name="area_pasajero" [(ngModel)]="formulario.area_id" required>
+
+                <option value="">Seleccione un área</option>
+
+                @for (area of areas; track area.id) {
+                  <option [value]="area.id">
+                    {{ area.nombre }}
+                  </option>
+                }
+              </select>
+            </div>
+
+            <div class="campo">
+              <label for="grupo_pasajero">Grupo</label>
+              <input id="grupo_pasajero" name="grupo_pasajero" type="text" [(ngModel)]="formulario.grupo" placeholder="Ej. A">
+            </div>
+          }
 
         </div>
 
         <div class="formulario-acciones">
-          <button
-            type="button"
-            class="cancelar-btn"
-            (click)="volverACuentas()">
-            Cancelar
-          </button>
 
-          <button
-            type="button"
-            class="registrar-btn">
-            Registrar usuario
+          <button type="button" class="cancelar-btn" (click)="volverACuentas()"> Cancelar </button>
+          <button type="submit" class="registrar-btn">
+            {{ vistaActual === 'formulario-pasajero' ? 'Registrar pasajero' : 'Registrar usuario' }}
           </button>
         </div>
-
       </form>
     }
-
   </div>
-
 </app-ag-ui>

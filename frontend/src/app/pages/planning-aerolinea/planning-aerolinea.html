@@ -1,18 +1,89 @@
-
 <app-ag-ui
   profileName="Planificadora Aerolínea"
-  userName="María López"
-  userInitials="ML"
   mainLabel="Panel de aerolínea"
-  mainIcon="▣">
+  mainIcon="▣"
+  [desktopNavItems]="desktopNavItems"
+  (desktopNavClick)="cambiarVista($event)">
+
 
   <div desktopContent class="aerolinea-content">
-    <h1>Bienvenida al panel de Planificadora Aerolínea</h1>
 
-    <p>
-      Desde aquí podrás gestionar las operaciones
-      de transporte correspondientes a tu aerolínea.
-    </p>
+    @if (vistaActual === 'inicio') {
+
+      <h1>Bienvenida al panel de Planificadora Aerolínea</h1>
+
+      <p>
+        Desde aquí podrás gestionar las operaciones
+        de transporte correspondientes a tu aerolínea.
+      </p>
+
+      <div class="acciones-grid">
+
+        <button
+          type="button"
+          class="accion-card"
+          (click)="cambiarVista('crear-lista')">
+
+          <span class="accion-icono">⊕</span>
+
+          <span class="accion-texto">
+            <strong>Crear lista</strong>
+            <small>Elabora una nueva lista de transporte.</small>
+          </span>
+
+          <span class="accion-flecha">→</span>
+
+        </button>
+
+      </div>
+    }
+
+    @if (vistaActual === 'crear-lista') {
+      <button type="button" class="volver-btn" (click)="cambiarVista('inicio')"> ← Volver </button>
+
+      <h1>Crear lista de transporte</h1>
+
+      <p>
+        Registra la información del servicio y selecciona
+        al personal que requiere transporte.
+      </p>
+
+      <section class="personal-lista">
+        <h2>Personal disponible para transporte</h2>
+
+        @if (cargandoPasajeros) {
+          <p>Cargando pasajeros...</p>
+        } @else if (errorPasajeros) {
+          <p>{{ errorPasajeros }}</p>
+        } @else if (pasajeros.length === 0) {
+          <p>No hay pasajeros registrados en tu grupo.</p>
+        } @else {
+          <table>
+            <thead>
+              <tr>
+                <th>Seleccionar</th>
+                <th>Nombre completo</th>
+                <th>Grupo</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              @for (pasajero of pasajeros; track pasajero.pasajero_id) {
+                <tr>
+                  <td>
+                    <input type="checkbox">
+                  </td>
+                  <td>
+                    {{ pasajero.pasajeros?.usuarios?.nombres }}
+                    {{ pasajero.pasajeros?.usuarios?.apellidos }}
+                  </td>
+                  <td>{{ pasajero.grupo }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </section>
+    }
   </div>
-
 </app-ag-ui>

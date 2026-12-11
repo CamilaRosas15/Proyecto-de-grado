@@ -28,16 +28,7 @@ export class AuthService {
     const { data: usuario, error: userError } =
       await this.supabaseService.client
         .from('usuarios')
-        .select(`
-          id,
-          nombres,
-          apellidos,
-          email,
-          estado,
-          roles (
-            nombre
-          )
-        `)
+        .select(`id,nombres,apellidos,email,estado,area_id,grupo,roles (nombre)`)
         .eq('auth_user_id', authData.user.id)
         .single();
 
