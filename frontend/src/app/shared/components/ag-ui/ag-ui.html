@@ -49,11 +49,11 @@
         </span>
 
         <span class="ag-avatar">
-          {{ userInitials }}
+          {{ inicialesAutenticado || userInitials }}
         </span>
 
         <span class="ag-username">
-          {{ userName }}
+          {{ nombreAutenticado || userName }}
         </span>
 
         <span class="ag-chevron">⌄</span>
@@ -85,7 +85,7 @@
     </header>
 
     <section class="ag-mobile__welcome">
-      <h2>Hola, {{ userName }}</h2>
+      <h2><h2>Hola, {{ nombreAutenticado || userName }}</h2></h2>
       <p>{{ mobileTitle }}</p>
     </section>
 

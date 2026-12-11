@@ -87,4 +87,31 @@ export class UsersController {
     return this.usersService.getRoles();
   }
 
+  @Get('pasajeros/mi-grupo')
+  async getPasajerosMiGrupo(
+    @Headers('authorization') authorization: string,
+  ) {
+    const usuario = await this.authService.getCurrentUser(authorization);
+
+    const roles = usuario.roles as | { nombre: string } | { nombre: string }[] | null;
+
+    const rol = Array.isArray(roles) ? roles[0]?.nombre : roles?.nombre;
+
+    if (rol !== 'RESPONSABLE_AEROLINEA') {
+      throw new ForbiddenException(
+        'No tienes permisos para consultar estos pasajeros',
+      );
+    }
+
+    if (!usuario.area_id || !usuario.grupo) {
+      throw new ForbiddenException(
+        'No tienes un área o grupo asignado',
+      );
+    }
+
+    return this.usersService.getPasajerosPorAreaYGrupo(
+      usuario.area_id,
+      usuario.grupo,
+    );
+  }
 }

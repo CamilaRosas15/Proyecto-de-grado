@@ -440,4 +440,39 @@ export class UsersService {
       );
     }
   }
+
+  async getPasajerosPorAreaYGrupo(areaId: string, grupo: string) {
+    const supabase = this.supabaseService.client;
+
+    const { data, error } = await supabase
+      .from('asignaciones_area')
+      .select(`
+        pasajero_id,
+        grupo,
+        pasajeros!inner (
+          id,
+          estado,
+          usuarios!inner (
+            nombres,
+            apellidos,
+            estado
+          )
+        )
+      `)
+      .eq('area_id', areaId)
+      .eq('grupo', grupo)
+      .eq('pasajeros.estado', 'ACTIVO')
+      .eq('pasajeros.usuarios.estado', 'ACTIVO')
+      .lte('fecha_inicio', new Date().toISOString().slice(0, 10))
+      .or(`fecha_fin.is.null,fecha_fin.gte.${new Date().toISOString().slice(0, 10)}`);
+
+    if (error) {
+      console.error('Error al consultar pasajeros:', error.message);
+      throw new InternalServerErrorException(
+        'No se pudieron obtener los pasajeros'
+      );
+    }
+
+    return data;
+  }
 }
