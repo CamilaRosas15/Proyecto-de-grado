@@ -79,6 +79,9 @@ async iniciarSesion() {
     } else if (usuario.roles?.nombre === 'RESPONSABLE_AEROLINEA') {
       await this.router.navigateByUrl('/planning-aerolinea');
 
+    } else if (usuario.roles?.nombre === 'PLANIFICADOR') {
+      await this.router.navigateByUrl('/planning-agapex');
+
     } else {
       await this.auth.signOut();
       this.mensaje = 'Tu perfil todavía no está habilitado.';

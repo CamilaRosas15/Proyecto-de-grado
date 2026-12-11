@@ -12,6 +12,7 @@ export class UsersService {
     const nombres = dto.nombres?.trim();
     const apellidos = dto.apellidos?.trim();
     const email = dto.email?.trim().toLowerCase();
+    const password = dto.password;
     const rolId = dto.rol_id;
     const areaId = dto.area_id?.trim();
     const grupo = dto.grupo?.trim().toUpperCase();
@@ -24,6 +25,14 @@ export class UsersService {
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       throw new BadRequestException('Correo inválido');
+    }
+
+    if (password !== undefined) {
+      if (typeof password !== 'string' || password.length < 8) {
+        throw new BadRequestException(
+          'La contraseña debe tener al menos 8 caracteres',
+        );
+      }
     }
 
     const supabase = this.supabaseService.client;
@@ -110,17 +119,39 @@ export class UsersService {
       );
     }
 
-    
-    const { data: invitacion, error: invitacionError } =
-      await supabase.auth.admin.inviteUserByEmail(email, {
-        redirectTo: 'http://localhost:4200/activar-cuenta'
-    });
+    let authUserId: string;
 
+    if (password !== undefined) {
+      const { data, error } = await supabase.auth.admin.createUser({
+        email,
+        password,
+        email_confirm: true,
+      });
 
-    if (invitacionError || !invitacion.user) {
-      throw new BadRequestException(
-        'No se pudo enviar la invitación',
+      if (error || !data.user) {
+        throw new BadRequestException(
+          'No se pudo crear la cuenta: ' +
+          (error?.message ?? 'Error desconocido'),
+        );
+      }
+
+      authUserId = data.user.id;
+
+    } else {
+      const { data, error } = await supabase.auth.admin.inviteUserByEmail(
+        email,
+        {
+          redirectTo: 'http://localhost:4200/activar-cuenta',
+        },
       );
+
+      if (error || !data.user) {
+        throw new BadRequestException(
+          'No se pudo enviar la invitación',
+        );
+      }
+
+      authUserId = data.user.id;
     }
 
     const { data: nuevoUsuario, error: registroError } =
@@ -131,7 +162,7 @@ export class UsersService {
           apellidos,
           email,
           rol_id: rolId,
-          auth_user_id: invitacion.user.id,
+          auth_user_id: authUserId,
           estado: 'ACTIVO',
           area_id: rol.nombre === 'RESPONSABLE_AEROLINEA' ? areaId : null,
           grupo: rol.nombre === 'RESPONSABLE_AEROLINEA' ? grupo : null,
@@ -140,10 +171,14 @@ export class UsersService {
         .single();
 
     if (registroError) {
-      console.error(
-        'Error al registrar usuario:',
-        registroError.message,
-      );
+      console.error('Error al registrar usuario:',registroError.message,);
+
+      const { error: limpiezaError } =
+        await supabase.auth.admin.deleteUser(authUserId);
+
+      if (limpiezaError) {
+        console.error('No se pudo revertir la cuenta en Supabase Auth:',limpiezaError.message,);
+      }
 
       throw new InternalServerErrorException(
         'No se pudo completar el registro',
@@ -151,9 +186,27 @@ export class UsersService {
     }
 
     return {
-      mensaje: 'Usuario registrado e invitación enviada',
-      usuario: nuevoUsuario,
+      mensaje: password !== undefined
+        ? 'Usuario registrado con contraseña inicial'
+        : 'Usuario registrado e invitación enviada',
+      usuario: nuevoUsuario,  
     };
+  }
+
+  async getRoles() {
+    const { data, error } = await this.supabaseService.client
+      .from('roles')
+      .select('id, nombre')
+      .in('nombre', ['PLANIFICADOR', 'RESPONSABLE_AEROLINEA'])
+      .order('nombre');
+
+    if (error) {
+      throw new InternalServerErrorException(
+        'No se pudieron obtener los roles',
+      );
+    }
+
+    return data;
   }
 
   async getAreas() {

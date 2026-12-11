@@ -1,17 +1,39 @@
-
 import { Component } from '@angular/core';
 import { AgUi } from '../../shared/components/ag-ui/ag-ui';
+import { FormsModule } from '@angular/forms';
+import { HttpClient } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
+import { Auth } from '../../core/services/auth';
 
 @Component({
   selector: 'app-admin',
   standalone: true,
-  imports: [AgUi],
+  imports: [AgUi, FormsModule],
   templateUrl: './admin.html',
   styleUrl: './admin.scss'
 })
 export class Admin {
 
-  vistaActual: 'inicio' | 'crear-cuenta' | 'formulario-boa' = 'inicio';
+  vistaActual: 'inicio' | 'crear-cuenta' | 'formulario-usuario' = 'inicio';
+
+  tipoUsuario: 'AEROLINEA' | 'AGAPEX' | null = null;
+
+  formulario = {
+    nombres: '',
+    apellidos: '',
+    email: '',
+    password: '',
+    area_id: '',
+    grupo: ''
+  };
+  areas: { id: string; nombre: string }[] = [];
+  gruposDisponibles: string[] = [];
+  roles: { id: string; nombre: string }[] = [];
+
+  constructor(
+    private readonly http: HttpClient,
+    private readonly auth: Auth
+  ) {}
 
   desktopNavItems = [
     {
@@ -27,11 +49,162 @@ export class Admin {
     }
   }
 
-  abrirFormularioBoa() {
-    this.vistaActual = 'formulario-boa';
+  abrirFormulario(tipo: 'AEROLINEA' | 'AGAPEX') {
+    this.tipoUsuario = tipo;
+
+    this.formulario = { nombres: '', apellidos: '', email: '', password: '', area_id: '', grupo: '' };
+
+    this.vistaActual = 'formulario-usuario';
+    this.cargarRoles();
+
+    if (tipo === 'AEROLINEA') {
+      this.cargarAreas();
+    }
   }
 
   volverACuentas() {
     this.vistaActual = 'crear-cuenta';
+  }
+
+
+  async cargarAreas() {
+    try {
+      const { data, error } = await this.auth.getSession();
+
+      if (error || !data.session) {
+        console.error('No hay una sesión activa');
+        return;
+      }
+
+      this.areas = await firstValueFrom(
+        this.http.get<{ id: string; nombre: string }[]>(
+          'http://localhost:3000/users/areas',
+          {
+            headers: {
+              Authorization: `Bearer ${data.session.access_token}`
+            }
+          }
+        )
+      );
+    } catch (error) {
+      console.error('Error al cargar las áreas:', error);
+    }
+  }
+
+  actualizarGrupos() {
+    this.formulario.grupo = '';
+
+    const areaSeleccionada = this.areas.find(
+      area => area.id === this.formulario.area_id
+    );
+
+    const gruposPorArea: Record<string, string[]> = {
+      'Tráfico': ['A', 'B', 'C'],
+      'Mantenimiento': ['A', 'B', 'C', 'D'],
+      'Administración': ['A'],
+      'Carga': ['A'],
+      'Rampa': ['A']
+    };
+
+    this.gruposDisponibles = areaSeleccionada ? gruposPorArea[areaSeleccionada.nombre] ?? [] : [];
+  }
+
+  async cargarRoles() {
+    try {
+      const { data, error } = await this.auth.getSession();
+
+      if (error || !data.session) {
+        console.error('No hay una sesión activa');
+        return;
+      }
+
+      this.roles = await firstValueFrom(
+        this.http.get<{ id: string; nombre: string }[]>(
+          'http://localhost:3000/users/roles',
+          {
+            headers: {
+              Authorization: `Bearer ${data.session.access_token}`
+            }
+          }
+        )
+      );
+
+    } catch (error) {
+      console.error('Error al cargar los roles:', error);
+    }
+  }
+
+  async registrarUsuario() {
+    try {
+      if (!this.tipoUsuario) {
+        return;
+      }
+
+      const nombreRol = this.tipoUsuario === 'AEROLINEA' ? 'RESPONSABLE_AEROLINEA' : 'PLANIFICADOR';
+      const rol = this.roles.find(r => r.nombre === nombreRol);
+
+      if (!rol) {
+        alert('No se encontró el rol correspondiente.');
+        return;
+      }
+
+      const { data, error } = await this.auth.getSession();
+
+      if (error || !data.session) {
+        alert('No hay una sesión activa.');
+        return;
+      }
+
+      const datosUsuario = {
+        nombres: this.formulario.nombres.trim(),
+        apellidos: this.formulario.apellidos.trim(),
+        email: this.formulario.email.trim(),
+        password: this.formulario.password,
+        rol_id: rol.id,
+        ...(this.tipoUsuario === 'AEROLINEA'
+          ? {
+              area_id: this.formulario.area_id,
+              grupo: this.formulario.grupo
+            }
+          : {})
+      };
+
+      await firstValueFrom(
+        this.http.post(
+          'http://localhost:3000/users',
+          datosUsuario,
+          {
+            headers: {
+              Authorization: `Bearer ${data.session.access_token}`
+            }
+          }
+        )
+      );
+
+      alert('Usuario registrado correctamente.');
+
+      this.formulario = {
+        nombres: '',
+        apellidos: '',
+        email: '',
+        password: '',
+        area_id: '',
+        grupo: ''
+      };
+
+      this.volverACuentas();
+
+    } catch (error: any) {
+      console.error('Error al registrar usuario:', error);
+
+      const mensaje = error?.error?.message;
+      alert(
+        Array.isArray(mensaje)
+          ? mensaje.join(', ')
+          : typeof mensaje === 'string'
+            ? mensaje
+            : 'No se pudo registrar el usuario.'
+      );
+    }
   }
 }

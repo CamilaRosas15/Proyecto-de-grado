@@ -48,4 +48,22 @@ export class UsersController {
 
     return this.usersService.getAreas();
   }
+
+  @Get('roles')
+  async getRoles(
+    @Headers('authorization') authorization: string,
+  ) {
+    const usuario = await this.authService.getCurrentUser(authorization);
+    const roles = usuario.roles as | { nombre: string } | { nombre: string }[] | null;
+    const rol = Array.isArray(roles) ? roles[0]?.nombre : roles?.nombre;
+
+    if (rol !== 'ADMINISTRADORA') {
+      throw new ForbiddenException(
+        'No tienes permisos para consultar los roles',
+      );
+    }
+
+    return this.usersService.getRoles();
+  }
+
 }
