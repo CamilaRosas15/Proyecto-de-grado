@@ -3,13 +3,17 @@ import { SupabaseService } from '../supabase/supabase.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { CreatePassengerDto } from './dto/create-passenger.dto';
 
+const MINIMO_PASSWORD = 8;
+
+const URL_ACTIVAR_CUENTA = 'http://localhost:4200/activar-cuenta';
+
 @Injectable()
 export class UsersService {
   constructor(
     private readonly supabaseService: SupabaseService,
   ) {}
 
-  async createUser(dto: CreateUserDto) {
+  async createUser(dto: CreateUserDto, opciones = { enviarBienvenida: true }) {
     const nombres = dto.nombres?.trim();
     const apellidos = dto.apellidos?.trim();
     const email = dto.email?.trim().toLowerCase();
@@ -28,12 +32,10 @@ export class UsersService {
       throw new BadRequestException('Correo inválido');
     }
 
-    if (password !== undefined) {
-      if (typeof password !== 'string' || password.length < 8) {
-        throw new BadRequestException(
-          'La contraseña debe tener al menos 8 caracteres',
-        );
-      }
+    if (typeof password !== 'string' || password.length < MINIMO_PASSWORD) {
+      throw new BadRequestException(
+        `La contraseña inicial (carnet) debe tener al menos ${MINIMO_PASSWORD} caracteres`,
+      );
     }
 
     const supabase = this.supabaseService.client;
@@ -120,40 +122,21 @@ export class UsersService {
       );
     }
 
-    let authUserId: string;
-
-    if (password !== undefined) {
-      const { data, error } = await supabase.auth.admin.createUser({
+    const { data: cuentaAuth, error: cuentaError } =
+      await supabase.auth.admin.createUser({
         email,
         password,
         email_confirm: true,
       });
 
-      if (error || !data.user) {
-        throw new BadRequestException(
-          'No se pudo crear la cuenta: ' +
-          (error?.message ?? 'Error desconocido'),
-        );
-      }
-
-      authUserId = data.user.id;
-
-    } else {
-      const { data, error } = await supabase.auth.admin.inviteUserByEmail(
-        email,
-        {
-          redirectTo: 'http://localhost:4200/activar-cuenta',
-        },
+    if (cuentaError || !cuentaAuth.user) {
+      throw new BadRequestException(
+        'No se pudo crear la cuenta: ' +
+        (cuentaError?.message ?? 'Error desconocido'),
       );
-
-      if (error || !data.user) {
-        throw new BadRequestException(
-          'No se pudo enviar la invitación',
-        );
-      }
-
-      authUserId = data.user.id;
     }
+
+    const authUserId = cuentaAuth.user.id;
 
     const { data: nuevoUsuario, error: registroError } =
       await supabase
@@ -186,12 +169,33 @@ export class UsersService {
       );
     }
 
+    const correoEnviado = opciones.enviarBienvenida ? await this.enviarCorreoBienvenida(email) : false;
+
     return {
-      mensaje: password !== undefined
-        ? 'Usuario registrado con contraseña inicial'
-        : 'Usuario registrado e invitación enviada',
-      usuario: nuevoUsuario,  
+      mensaje: opciones.enviarBienvenida
+        ? this.mensajeRegistro('Usuario registrado correctamente.', correoEnviado)
+        : 'Usuario registrado correctamente.',
+      correo_enviado: correoEnviado,
+      usuario: nuevoUsuario,
     };
+  }
+
+  private async enviarCorreoBienvenida(email: string): Promise<boolean> {
+    const { error } = await this.supabaseService.client.auth
+      .resetPasswordForEmail(email, { redirectTo: URL_ACTIVAR_CUENTA });
+
+    if (error) {
+      console.error('No se pudo enviar el correo de bienvenida:', error.message);
+      return false;
+    }
+
+    return true;
+  }
+
+  private mensajeRegistro(base: string, correoEnviado: boolean): string {
+    return correoEnviado
+      ? `${base} Se envió un correo de bienvenida para que elija su contraseña.`
+      : `${base} No se pudo enviar el correo de bienvenida; puede ingresar con su carnet.`;
   }
 
   async getRoles() {
@@ -246,9 +250,9 @@ export class UsersService {
       throw new BadRequestException('Correo inválido');
     }
 
-    if (typeof password !== 'string' || password.length < 8) {
+    if (typeof password !== 'string' || password.length < MINIMO_PASSWORD) {
       throw new BadRequestException(
-        'La contraseña debe tener al menos 8 caracteres'
+        `La contraseña inicial (carnet) debe tener al menos ${MINIMO_PASSWORD} caracteres`
       );
     }
 
@@ -312,7 +316,7 @@ export class UsersService {
         email,
         password,
         rol_id: rol.id
-      });
+      }, { enviarBienvenida: false });
 
       usuarioId = resultado.usuario.id;
 
@@ -387,8 +391,11 @@ export class UsersService {
         throw new Error(asignacionError.message);
       }
 
+      const correoEnviado = await this.enviarCorreoBienvenida(email);
+
       return {
-        mensaje: 'Pasajero registrado correctamente',
+        mensaje: this.mensajeRegistro('Pasajero registrado correctamente.', correoEnviado),
+        correo_enviado: correoEnviado,
         usuario: resultado.usuario,
         pasajero_id: pasajeroId
       };

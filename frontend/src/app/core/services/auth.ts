@@ -8,7 +8,18 @@ import { environment } from '../../../environments/environment';
 export class Auth {
   private readonly supabase: SupabaseClient;
 
+  /**
+   * Datos del enlace del correo (bienvenida o recuperación). Se leen antes de
+   * crear el cliente porque Supabase borra la dirección después de procesarla.
+   */
+  private readonly enlaceRecuperacion: boolean;
+  private readonly errorEnlace: string | null;
+
   constructor() {
+    const hash = new URLSearchParams(window.location.hash.slice(1));
+    this.enlaceRecuperacion = hash.get('type') === 'recovery';
+    this.errorEnlace = hash.get('error_code') ?? hash.get('error');
+
     this.supabase = createClient(
       environment.supabaseUrl,
       environment.supabasePublishableKey
@@ -42,9 +53,19 @@ export class Auth {
   });
   }
 
+  /** Error del enlace del correo, por ejemplo 'otp_expired' si ya venció. */
+  getErrorEnlace(): string | null {
+    return this.errorEnlace;
+  }
+
   escucharRecuperacion(callback: () => void) {
-  return this.supabase.auth.onAuthStateChange((event) => {
-    if (event === 'PASSWORD_RECOVERY') {
+  return this.supabase.auth.onAuthStateChange((event, session) => {
+    const llegoDelEnlace =
+      this.enlaceRecuperacion &&
+      !!session &&
+      (event === 'INITIAL_SESSION' || event === 'SIGNED_IN');
+
+    if (event === 'PASSWORD_RECOVERY' || llegoDelEnlace) {
       callback();
     }
   });

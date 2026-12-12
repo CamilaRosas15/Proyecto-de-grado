@@ -31,8 +31,13 @@ export class ActivarCuenta implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.sesionValida = false;
 
-    this.mensaje =
-      'Abre el enlace de recuperación enviado a tu correo para establecer tu contraseña.';
+    const errorEnlace = this.auth.getErrorEnlace();
+
+    this.mensaje = errorEnlace === 'otp_expired'
+      ? 'El enlace ya venció o ya fue usado. Pide uno nuevo con "¿Olvidaste tu contraseña?" en el inicio de sesión.'
+      : errorEnlace
+        ? 'El enlace no es válido. Pide uno nuevo con "¿Olvidaste tu contraseña?" en el inicio de sesión.'
+        : 'Abre el enlace enviado a tu correo para establecer tu contraseña.';
 
     const { data } = this.auth.escucharRecuperacion(() => {
       this.sesionValida = true;
