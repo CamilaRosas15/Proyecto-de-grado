@@ -1,5 +1,5 @@
-import { Component, Input, Output, EventEmitter, OnInit, ChangeDetectorRef } from '@angular/core';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { Component, Input, Output, EventEmitter, OnInit, ChangeDetectorRef, ElementRef, HostListener, signal } from '@angular/core';
+import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { Auth } from '../../../core/services/auth';
@@ -34,11 +34,48 @@ export class AgUi implements OnInit{
   nombreAutenticado = '';
   inicialesAutenticado = '';
 
+  readonly menuAbierto = signal(false);
+  readonly cerrandoSesion = signal(false);
+
   constructor(
     private readonly auth: Auth,
     private readonly http: HttpClient,
-    private readonly cdr: ChangeDetectorRef
+    private readonly router: Router,
+    private readonly cdr: ChangeDetectorRef,
+    private readonly elemento: ElementRef<HTMLElement>
   ) {}
+
+  alternarMenu(): void {
+    this.menuAbierto.update(abierto => !abierto);
+  }
+
+  @HostListener('document:click', ['$event'])
+  alHacerClicFuera(evento: MouseEvent): void {
+    const menu = this.elemento.nativeElement.querySelector('.ag-user-menu');
+    if (this.menuAbierto() && menu && !menu.contains(evento.target as Node)) {
+      this.menuAbierto.set(false);
+    }
+  }
+
+  @HostListener('document:keydown.escape')
+  alPresionarEscape(): void {
+    this.menuAbierto.set(false);
+  }
+
+  async cerrarSesion(): Promise<void> {
+    if (this.cerrandoSesion()) return;
+
+    this.cerrandoSesion.set(true);
+    try {
+      await this.auth.signOut();
+    } catch (error) {
+      console.error('Error al cerrar sesión:', error);
+    } finally {
+      this.menuAbierto.set(false);
+      this.cerrandoSesion.set(false);
+      await this.router.navigateByUrl('/login');
+    }
+  }
 
   async ngOnInit() {
     try {

@@ -246,3 +246,96 @@
     font-size: 22px;
   }
 }
+
+.ag-user-menu {
+  position: relative;
+}
+
+.ag-user-menu__trigger {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: #ffffff1a;
+  }
+}
+
+.ag-chevron--abierto {
+  transform: rotate(180deg);
+}
+
+.ag-user-menu__panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 20;
+  min-width: 180px;
+  padding: 6px;
+  border: 1px solid #e2e6ef;
+  border-radius: 10px;
+  background: #ffffff;
+  box-shadow: 0 8px 24px #14204426;
+}
+
+.ag-user-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #b42318;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: #fef3f2;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: wait;
+  }
+
+  .ag-icon {
+    font-size: 18px;
+  }
+}
+
+/* Botón de salir en móvil */
+.ag-mobile__acciones {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ag-mobile__logout {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: #ffffff26;
+  color: inherit;
+  cursor: pointer;
+
+  .ag-icon {
+    font-size: 20px;
+  }
+}

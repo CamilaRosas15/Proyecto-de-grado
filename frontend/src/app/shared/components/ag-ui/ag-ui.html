@@ -48,15 +48,39 @@
           ♧
         </span>
 
-        <span class="ag-avatar">
-          {{ inicialesAutenticado || userInitials }}
-        </span>
+        <div class="ag-user-menu">
+          <button
+            type="button"
+            class="ag-user-menu__trigger"
+            aria-haspopup="menu"
+            [attr.aria-expanded]="menuAbierto()"
+            (click)="alternarMenu()">
 
-        <span class="ag-username">
-          {{ nombreAutenticado || userName }}
-        </span>
+            <span class="ag-avatar">
+              {{ inicialesAutenticado || userInitials }}
+            </span>
 
-        <span class="ag-chevron">⌄</span>
+            <span class="ag-username">
+              {{ nombreAutenticado || userName }}
+            </span>
+
+            <span class="ag-chevron" [class.ag-chevron--abierto]="menuAbierto()">⌄</span>
+          </button>
+
+          @if (menuAbierto()) {
+            <div class="ag-user-menu__panel" role="menu">
+              <button
+                type="button"
+                role="menuitem"
+                class="ag-user-menu__item"
+                [disabled]="cerrandoSesion()"
+                (click)="cerrarSesion()">
+                <span class="ag-icon" aria-hidden="true">logout</span>
+                {{ cerrandoSesion() ? 'Cerrando sesión...' : 'Cerrar sesión' }}
+              </button>
+            </div>
+          }
+        </div>
       </div>
     </header>
 
@@ -81,11 +105,23 @@
         <span>Transporte de Personal</span>
       </div>
 
-      <span class="ag-mobile__bell" aria-hidden="true">♧</span>
+      <div class="ag-mobile__acciones">
+        <span class="ag-mobile__bell" aria-hidden="true">♧</span>
+
+        <button
+          type="button"
+          class="ag-mobile__logout"
+          aria-label="Cerrar sesión"
+          title="Cerrar sesión"
+          [disabled]="cerrandoSesion()"
+          (click)="cerrarSesion()">
+          <span class="ag-icon" aria-hidden="true">logout</span>
+        </button>
+      </div>
     </header>
 
     <section class="ag-mobile__welcome">
-      <h2><h2>Hola, {{ nombreAutenticado || userName }}</h2></h2>
+      <h2>Hola, {{ nombreAutenticado || userName }}</h2>
       <p>{{ mobileTitle }}</p>
     </section>
 
