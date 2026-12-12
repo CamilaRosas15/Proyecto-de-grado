@@ -1,9 +1,11 @@
 import { Component, ChangeDetectorRef } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { HttpClient } from '@angular/common/http';
+import { FormsModule, NgForm } from '@angular/forms';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { Auth } from '../../../core/services/auth';
+
+type TipoMensaje = 'info' | 'error' | 'exito';
 
 interface CurrentUser {
   id: string;
@@ -30,6 +32,8 @@ export class Login {
   recordarSesion = false;
   mostrarPassword = false;
   mensaje = '';
+  tipoMensaje: TipoMensaje = 'info';
+  intentoEnviar = false;
   cargando = false;
 
   constructor(
@@ -43,12 +47,18 @@ export class Login {
     this.mostrarPassword = !this.mostrarPassword;
   }
   
-async iniciarSesion() {
+async iniciarSesion(form: NgForm) {
   if (this.cargando) return;
 
+  this.intentoEnviar = true;
+
+  if (form.invalid) {
+    this.mostrarMensaje('error', 'Revisa los campos marcados.');
+    return;
+  }
+
   this.cargando = true;
-  this.mensaje = 'Verificando credenciales...';
-  this.cdr.markForCheck();
+  this.mostrarMensaje('info', 'Verificando credenciales...');
 
   try {
     const { data, error } = await this.auth.signIn(
@@ -58,7 +68,7 @@ async iniciarSesion() {
 
     if (error || !data.session) {
       console.log('Error de Supabase:', error?.message);
-      this.mensaje = 'No se pudo iniciar sesión.';
+      this.mostrarMensaje('error', this.mensajeErrorSupabase(error));
       return;
     }
 
@@ -84,17 +94,57 @@ async iniciarSesion() {
 
     } else {
       await this.auth.signOut();
-      this.mensaje = 'Tu perfil todavía no está habilitado.';
+      this.mostrarMensaje('error', 'Tu perfil todavía no está habilitado.');
     }
 
-    } catch {
+    } catch (error) {
       await this.auth.signOut().catch(() => {});
-      this.mensaje = 'No se pudo completar el inicio de sesión.';
+      this.mostrarMensaje('error', this.mensajeErrorBackend(error));
 
     } finally {
       this.cargando = false;
       this.cdr.markForCheck();
     }
+  }
+
+  private mostrarMensaje(tipo: TipoMensaje, texto: string): void {
+    this.tipoMensaje = tipo;
+    this.mensaje = texto;
+    this.cdr.markForCheck();
+  }
+
+  private mensajeErrorSupabase(
+    error: { code?: string; message?: string; status?: number } | null
+  ): string {
+    const codigo = error?.code ?? '';
+    const texto = (error?.message ?? '').toLowerCase();
+
+    if (codigo === 'invalid_credentials' || texto.includes('invalid login credentials')) {
+      return 'Correo o contraseña incorrectos.';
+    }
+    if (codigo === 'email_not_confirmed' || texto.includes('email not confirmed')) {
+      return 'Tu correo aún no está confirmado. Revisa tu bandeja de entrada.';
+    }
+    if (error?.status === 429 || codigo === 'over_request_rate_limit') {
+      return 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.';
+    }
+    if (texto.includes('fetch') || texto.includes('network')) {
+      return 'No se pudo conectar con el servicio de autenticación. Revisa tu conexión.';
+    }
+    return 'No se pudo iniciar sesión. Inténtalo nuevamente.';
+  }
+
+  private mensajeErrorBackend(error: unknown): string {
+    if (error instanceof HttpErrorResponse) {
+      if (error.status === 0) {
+        return 'No se pudo conectar con el servidor de AGAPEX. Verifica que el backend esté encendido.';
+      }
+      const mensaje = error.error?.message;
+      if (typeof mensaje === 'string' && mensaje) {
+        return mensaje;
+      }
+    }
+    return 'No se pudo completar el inicio de sesión.';
   }
 
   async recuperarPassword(): Promise<void> {
@@ -103,29 +153,25 @@ async iniciarSesion() {
     const email = this.email.trim().toLowerCase();
 
     if (!email) {
-      this.mensaje = 'Primero escribe tu correo electrónico.';
-      this.cdr.markForCheck();
+      this.mostrarMensaje('error', 'Primero escribe tu correo electrónico para recuperar tu contraseña.');
       return;
     }
 
     this.cargando = true;
-    this.mensaje = 'Enviando correo de recuperación...';
-    this.cdr.markForCheck();
+    this.mostrarMensaje('info', 'Enviando correo de recuperación...');
 
     try {
       const { error } = await this.auth.recuperarPassword(email);
 
       if (error) {
-        this.mensaje =
-          'No se pudo enviar el correo: ' + error.message;
+        this.mostrarMensaje('error', 'No se pudo enviar el correo: ' + error.message);
         return;
       }
 
-      this.mensaje =
-        'Si el correo está registrado, recibirás un enlace para establecer tu contraseña.';
+      this.mostrarMensaje('exito', 'Si el correo está registrado, recibirás un enlace para establecer tu contraseña.');
 
     } catch {
-      this.mensaje = 'Ocurrió un error al enviar el correo.';
+      this.mostrarMensaje('error', 'Ocurrió un error al enviar el correo.');
 
     } finally {
       this.cargando = false;
