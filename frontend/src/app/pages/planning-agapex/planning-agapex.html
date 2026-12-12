@@ -3,5 +3,45 @@
   userName="Planificadora 01"
   userInitials="PL"
   mainLabel="Panel de planificación"
-  mainIcon="▣">
+  mainIcon="▣"
+  [desktopNavItems]="desktopNavItems"
+  (desktopNavClick)="cambiarVista($event)">
+
+  <div desktopContent class="agapex-content">
+
+    @switch (vistaActual()) {
+
+      @case ('inicio') {
+        <h1>Bienvenida al panel de Planificadora AGAPEX</h1>
+
+        <p>
+          Desde aquí podrás consultar las listas de transporte
+          enviadas por la aerolínea para programar los servicios.
+        </p>
+
+        <div class="acciones-grid">
+          <button
+            type="button"
+            class="accion-card"
+            (click)="cambiarVista('listas-aerolinea')">
+
+            <span class="accion-icono">☰</span>
+
+            <span class="accion-texto">
+              <strong>Listas de aerolínea</strong>
+              <small>Consulta las listas publicadas y sus pasajeros.</small>
+            </span>
+
+            <span class="accion-flecha">→</span>
+          </button>
+        </div>
+      }
+
+      @case ('listas-aerolinea') {
+        <app-listas-consulta
+          modo="agapex"
+          (volver)="cambiarVista('inicio')" />
+      }
+    }
+  </div>
 </app-ag-ui>

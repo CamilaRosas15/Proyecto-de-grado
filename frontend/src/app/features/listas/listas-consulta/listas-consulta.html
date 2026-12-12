@@ -1,0 +1,231 @@
+@if (enDetalle()) {
+  <button type="button" class="volver-btn" (click)="cerrarDetalle()">
+    ← {{ modo === 'aerolinea' ? 'Volver a Mis listas' : 'Volver a listas de aerolínea' }}
+  </button>
+
+  @if (cargandoDetalle()) {
+    <div class="estado">Cargando lista...</div>
+  } @else if (detalle(); as l) {
+    <div class="detalle-header">
+      <div>
+        <h1 class="titulo">{{ l.area_nombre }} – Grupo {{ l.grupo }}</h1>
+        <p class="subtitulo">
+          Servicio del {{ formatearFecha(l.fecha_servicio) }} · Turno {{ turnoLabel[l.turno] }}
+        </p>
+      </div>
+      <span class="badge" [class.badge--borrador]="l.estado === 'BORRADOR'" [class.badge--enviada]="l.estado === 'PUBLICADA'">
+        {{ estadoLabel[l.estado] }}
+      </span>
+    </div>
+
+    <section class="paso resumen">
+      <div><span>Área</span><strong>{{ l.area_nombre }}</strong></div>
+      <div><span>Grupo</span><strong>{{ l.grupo }}</strong></div>
+      <div><span>Fecha</span><strong>{{ formatearFecha(l.fecha_servicio) }}</strong></div>
+      <div><span>Turno</span><strong>{{ turnoLabel[l.turno] }}</strong></div>
+      <div><span>Pasajeros</span><strong>{{ l.cantidad_pasajeros }}</strong></div>
+      <div><span>Creada por</span><strong>{{ l.creado_por_nombre || '—' }}</strong></div>
+      <div><span>Creada</span><strong>{{ formatearFechaHora(l.creado_en) }}</strong></div>
+      <div><span>Enviada</span><strong>{{ formatearFechaHora(l.publicado_en) }}</strong></div>
+    </section>
+
+    @if (mensajeDetalle()) {
+      <div class="aviso aviso--exito" role="status">{{ mensajeDetalle() }}</div>
+    }
+    @if (errorDetalle()) {
+      <div class="aviso aviso--error" role="alert">{{ errorDetalle() }}</div>
+    }
+
+    <section class="paso">
+      <header class="paso__header">
+        <h2>Pasajeros incluidos</h2>
+        @if (modo === 'aerolinea' && l.estado === 'BORRADOR') {
+          <app-ag-button class="accion-derecha" [disabled]="publicando()" (clicked)="publicar()">
+            <span class="ag-icon" aria-hidden="true">send</span>
+            {{ publicando() ? 'Enviando...' : 'Enviar a planificación' }}
+          </app-ag-button>
+        }
+      </header>
+
+      @if (modo === 'aerolinea' && l.estado === 'BORRADOR') {
+        <p class="nota">
+          Mientras esté en borrador, esta lista no es visible para la Planificadora AGAPEX. Envíala a planificación cuando esté lista.
+        </p>
+      }
+
+      @if (l.pasajeros.length === 0) {
+        <div class="estado">La lista no tiene pasajeros.</div>
+      } @else {
+        <div class="tabla-wrap">
+          <table class="tabla">
+            <thead>
+              <tr>
+                <th class="col-num">#</th>
+                <th>Nombre completo</th>
+                <th>Teléfono</th>
+                @if (modo === 'agapex') {
+                  <th>Dirección</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (p of l.pasajeros; track p.pasajero_id; let i = $index) {
+                <tr>
+                  <td class="col-num">{{ i + 1 }}</td>
+                  <td>
+                    <span class="persona">
+                      <span class="ag-icon" aria-hidden="true">person</span>
+                      {{ p.nombres }} {{ p.apellidos }}
+                    </span>
+                  </td>
+                  <td>{{ p.telefono || '—' }}</td>
+                  @if (modo === 'agapex') {
+                    <td>
+                      {{ p.direccion || '—' }}
+                      @if (p.referencia) {
+                        <small class="referencia">{{ p.referencia }}</small>
+                      }
+                      @if (p.enlace_mapa) {
+                        <a class="mapa" [href]="p.enlace_mapa" target="_blank" rel="noopener noreferrer">Ver mapa</a>
+                      }
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  } @else {
+    <div class="estado estado--error">{{ errorDetalle() }}</div>
+  }
+
+} @else {
+  <button type="button" class="volver-btn" (click)="volver.emit()">← Volver</button>
+
+  <div class="listado-header">
+    <div>
+      <h1 class="titulo">{{ modo === 'aerolinea' ? 'Mis listas' : 'Listas de transporte de aerolínea' }}</h1>
+      <p class="subtitulo">
+        @if (modo === 'aerolinea') {
+          Consulta tus listas de transporte y envíalas a planificación cuando estén listas.
+        } @else {
+          Listas enviadas por la Planificadora Aerolínea para programar los servicios.
+        }
+      </p>
+    </div>
+    @if (modo === 'aerolinea') {
+      <app-ag-button (clicked)="crearLista.emit()">
+        <span class="ag-icon" aria-hidden="true">add</span> Crear lista
+      </app-ag-button>
+    }
+  </div>
+
+  <section class="paso">
+    <div class="filtros">
+      <label class="campo">
+        <span class="campo__label">Fecha del servicio</span>
+        <span class="control">
+          <span class="ag-icon control__icono" aria-hidden="true">calendar_month</span>
+          <input type="date" [value]="filtroFecha()" (change)="onFechaChange($event)" />
+        </span>
+      </label>
+
+      @if (modo === 'aerolinea') {
+        <label class="campo">
+          <span class="campo__label">Estado</span>
+          <span class="control control--sin-icono">
+            <select (change)="onEstadoChange($event)">
+              <option value="" [selected]="!filtroEstado()">Todos</option>
+              <option value="BORRADOR" [selected]="filtroEstado() === 'BORRADOR'">Borrador</option>
+              <option value="PUBLICADA" [selected]="filtroEstado() === 'PUBLICADA'">Enviada</option>
+            </select>
+          </span>
+        </label>
+      }
+
+      @if (filtroFecha() || filtroEstado()) {
+        <button type="button" class="link-btn limpiar" (click)="limpiarFiltros()">Limpiar filtros</button>
+      }
+    </div>
+
+    @if (avisoTabla(); as aviso) {
+      <div class="aviso" [class.aviso--exito]="aviso.tipo === 'exito'" [class.aviso--error]="aviso.tipo === 'error'" role="status">
+        {{ aviso.texto }}
+      </div>
+    }
+
+    @if (cargando()) {
+      <div class="estado">Cargando listas...</div>
+    } @else if (error()) {
+      <div class="estado estado--error">
+        {{ error() }}
+        <button type="button" class="link-btn" (click)="cargar()">Reintentar</button>
+      </div>
+    } @else if (listasFiltradas().length === 0) {
+      <div class="estado">
+        @if (filtroFecha() || filtroEstado()) {
+          No hay listas que coincidan con los filtros.
+        } @else if (modo === 'aerolinea') {
+          Todavía no has creado listas de transporte.
+        } @else {
+          La aerolínea aún no ha enviado listas de transporte.
+        }
+      </div>
+    } @else {
+      <div class="tabla-wrap">
+        <table class="tabla">
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Turno</th>
+              <th>Área</th>
+              <th>Grupo</th>
+              <th class="num">Pasajeros</th>
+              @if (modo === 'agapex') {
+                <th>Creada por</th>
+              }
+              <th>Estado</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (l of listasFiltradas(); track l.id) {
+              <tr class="fila-click" (click)="verDetalle(l.id)">
+                <td><strong>{{ formatearFecha(l.fecha_servicio) }}</strong></td>
+                <td>{{ turnoLabel[l.turno] }}</td>
+                <td>{{ l.area_nombre }}</td>
+                <td>{{ l.grupo }}</td>
+                <td class="num">{{ l.cantidad_pasajeros }}</td>
+                @if (modo === 'agapex') {
+                  <td>{{ l.creado_por_nombre || '—' }}</td>
+                }
+                <td>
+                  <span class="badge" [class.badge--borrador]="l.estado === 'BORRADOR'" [class.badge--enviada]="l.estado === 'PUBLICADA'">
+                    {{ estadoLabel[l.estado] }}
+                  </span>
+                </td>
+                <td class="accion">
+                  @if (modo === 'aerolinea' && l.estado === 'BORRADOR') {
+                    <button
+                      type="button"
+                      class="enviar-btn"
+                      [disabled]="enviandoId() === l.id"
+                      (click)="$event.stopPropagation(); enviarDesdeTabla(l)">
+                      <span class="ag-icon" aria-hidden="true">send</span>
+                      {{ enviandoId() === l.id ? 'Enviando...' : 'Enviar' }}
+                    </button>
+                  }
+                  <button type="button" class="link-btn" (click)="$event.stopPropagation(); verDetalle(l.id)">
+                    Ver detalle →
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+}

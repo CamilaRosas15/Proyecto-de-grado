@@ -1,0 +1,20 @@
+@use '../listas' as *;
+
+.paso__titulo { flex: 1; }
+.col-check { width: 300px; }
+.col-grupo { width: 160px; text-align: center !important; }
+.check-todos { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; cursor: pointer; }
+.tabla tbody tr { cursor: pointer; }
+.fila--sel td { background: #faf8ff; }
+
+.paso__footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 40px;
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid $borde;
+}
+
+.contador { color: $navy; font-size: 15px; font-weight: 600; }

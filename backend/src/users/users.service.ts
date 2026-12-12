@@ -441,6 +441,29 @@ export class UsersService {
     }
   }
 
+  async getGruposPorArea(areaId: string) {
+    const hoy = new Date().toISOString().slice(0, 10);
+
+    const { data, error } = await this.supabaseService.client
+      .from('asignaciones_area')
+      .select('grupo')
+      .eq('area_id', areaId)
+      .not('grupo', 'is', null)
+      .lte('fecha_inicio', hoy)
+      .or(`fecha_fin.is.null,fecha_fin.gte.${hoy}`);
+
+    if (error) {
+      console.error('Error al consultar grupos:', error.message);
+      throw new InternalServerErrorException(
+        'No se pudieron obtener los grupos'
+      );
+    }
+
+    return [...new Set((data ?? []).map(a => String(a.grupo).trim().toUpperCase()))]
+      .filter(g => g.length > 0)
+      .sort();
+  }
+
   async getPasajerosPorAreaYGrupo(areaId: string, grupo: string) {
     const supabase = this.supabaseService.client;
 

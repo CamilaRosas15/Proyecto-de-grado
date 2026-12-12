@@ -7,5 +7,6 @@ import { AuthService } from '../auth/auth.service';
 @Module({
   controllers: [UsersController],
   providers: [UsersService, SupabaseService, AuthService],
+  exports: [UsersService],
 })
 export class UsersModule {}

@@ -6,6 +6,7 @@ import { SupabaseService } from './supabase/supabase.service';
 import { AuthController } from './auth/auth.controller';
 import { UsersModule } from './users/users.module';
 import { AuthService } from './auth/auth.service';
+import { ListasModule } from './listas/listas.module';
 
 @Module({
   imports: [
@@ -13,6 +14,7 @@ import { AuthService } from './auth/auth.service';
       isGlobal: true,
     }),
     UsersModule,
+    ListasModule,
   ],
   controllers: [AppController, AuthController],
   providers: [AppService,SupabaseService, AuthService],

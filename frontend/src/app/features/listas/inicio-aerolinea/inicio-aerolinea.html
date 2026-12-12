@@ -1,0 +1,122 @@
+<h1 class="titulo">Bienvenida{{ nombre() ? ', ' + nombre() : '' }} 👋</h1>
+<p class="subtitulo">Gestiona las listas de transporte del personal de tu aerolínea.</p>
+
+<div class="accesos">
+  <button type="button" class="acceso acceso--morado" (click)="irA.emit('crear-lista')">
+    <span class="acceso__icono"><span class="ag-icon">note_add</span></span>
+    <span class="acceso__texto">
+      <strong>Crear lista</strong>
+      <small>Elabora una nueva lista de transporte.</small>
+    </span>
+    <span class="ag-icon acceso__flecha">arrow_forward</span>
+  </button>
+
+  <button type="button" class="acceso acceso--naranja" (click)="irA.emit('mis-listas')">
+    <span class="acceso__icono"><span class="ag-icon">assignment</span></span>
+    <span class="acceso__texto">
+      <strong>Mis listas</strong>
+      <small>Revisa tus listas en borrador.</small>
+    </span>
+    <span class="ag-icon acceso__flecha">arrow_forward</span>
+  </button>
+
+  <button type="button" class="acceso acceso--verde" (click)="irA.emit('listas-enviadas')">
+    <span class="acceso__icono"><span class="ag-icon">send</span></span>
+    <span class="acceso__texto">
+      <strong>Listas enviadas</strong>
+      <small>Consulta las listas enviadas a planificación.</small>
+    </span>
+    <span class="ag-icon acceso__flecha">arrow_forward</span>
+  </button>
+</div>
+
+<div class="paneles">
+  <section class="paso">
+    <header class="paso__header">
+      <span class="ag-icon panel__icono">fact_check</span>
+      <h2>Resumen de mis listas</h2>
+      <span class="control control--periodo accion-derecha">
+        <span class="ag-icon control__icono">calendar_month</span>
+        <select (change)="onPeriodoChange($event)">
+          <option value="semana" [selected]="periodo() === 'semana'">Esta semana</option>
+          <option value="mes" [selected]="periodo() === 'mes'">Este mes</option>
+          <option value="todas" [selected]="periodo() === 'todas'">Todas</option>
+        </select>
+      </span>
+    </header>
+
+    <div class="contadores">
+      <div class="contador contador--azul">
+        <span class="contador__icono"><span class="ag-icon">description</span></span>
+        <div>
+          <strong>{{ cargando() || error() ? '–' : borradores() }}</strong>
+          <span>Borradores</span>
+        </div>
+      </div>
+      <div class="contador contador--verde">
+        <span class="contador__icono"><span class="ag-icon">task_alt</span></span>
+        <div>
+          <strong>{{ cargando() || error() ? '–' : enviadas() }}</strong>
+          <span>Enviadas</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="paso">
+    <header class="paso__header">
+      <span class="ag-icon panel__icono">list_alt</span>
+      <h2>Últimas listas</h2>
+      <button type="button" class="link-btn accion-derecha" (click)="irA.emit('mis-listas')">
+        Ver todas →
+      </button>
+    </header>
+
+    @if (cargando()) {
+      <div class="estado">Cargando listas...</div>
+    } @else if (error()) {
+      <div class="estado estado--error">
+        {{ error() }}
+        <button type="button" class="link-btn" (click)="cargar()">Reintentar</button>
+      </div>
+    } @else if (ultimas().length === 0) {
+      <div class="estado">
+        Todavía no has creado listas.
+        <button type="button" class="link-btn" (click)="irA.emit('crear-lista')">Crear la primera</button>
+      </div>
+    } @else {
+      <table class="tabla tabla--compacta">
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Área</th>
+            <th>Grupo</th>
+            <th>Turno</th>
+            <th>Estado</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (l of ultimas(); track l.id) {
+            <tr>
+              <td>{{ formatearFecha(l.fecha_servicio) }}</td>
+              <td><span class="chip" [class]="claseArea(l.area_nombre)">{{ l.area_nombre }}</span></td>
+              <td>{{ l.grupo }}</td>
+              <td>{{ turnoLabel[l.turno] }}</td>
+              <td>
+                <span class="badge" [class.badge--borrador]="l.estado === 'BORRADOR'" [class.badge--enviada]="l.estado === 'PUBLICADA'">
+                  {{ estadoLabel[l.estado] }}
+                </span>
+              </td>
+              <td>
+                <button type="button" class="icono-btn" title="Ver lista" (click)="verLista.emit(l.id)">
+                  <span class="ag-icon">visibility</span>
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </section>
+</div>
