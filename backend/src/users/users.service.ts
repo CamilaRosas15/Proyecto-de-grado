@@ -198,7 +198,7 @@ export class UsersService {
     const { data, error } = await this.supabaseService.client
       .from('roles')
       .select('id, nombre')
-      .in('nombre', ['PLANIFICADOR', 'RESPONSABLE_AEROLINEA'])
+      .in('nombre', ['ADMINISTRADORA', 'PLANIFICADOR', 'RESPONSABLE_AEROLINEA'])
       .order('nombre');
 
     if (error) {

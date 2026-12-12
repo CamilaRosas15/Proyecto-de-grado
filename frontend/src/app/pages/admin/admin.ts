@@ -16,7 +16,7 @@ export class Admin {
 
   vistaActual: 'inicio' | 'crear-cuenta' | 'formulario-usuario' | 'formulario-pasajero' = 'inicio';
 
-  tipoUsuario: 'AEROLINEA' | 'AGAPEX' | null = null;
+  tipoUsuario: 'AEROLINEA' | 'AGAPEX' | 'ADMINISTRADORA' | null = null;
 
   formulario = {
     nombres: '',
@@ -63,7 +63,7 @@ export class Admin {
     }
   }
 
-  abrirFormulario(tipo: 'AEROLINEA' | 'AGAPEX') {
+  abrirFormulario(tipo: 'AEROLINEA' | 'AGAPEX' | 'ADMINISTRADORA') {
     this.tipoUsuario = tipo;
 
     this.formulario = { nombres: '', apellidos: '', email: '', password: '', area_id: '', grupo: '' };
@@ -180,7 +180,12 @@ export class Admin {
         return;
       }
 
-      const nombreRol = this.tipoUsuario === 'AEROLINEA' ? 'RESPONSABLE_AEROLINEA' : 'PLANIFICADOR';
+      const rolPorTipo = {
+        AEROLINEA: 'RESPONSABLE_AEROLINEA',
+        AGAPEX: 'PLANIFICADOR',
+        ADMINISTRADORA: 'ADMINISTRADORA'
+      };
+      const nombreRol = rolPorTipo[this.tipoUsuario];
       const rol = this.roles.find(r => r.nombre === nombreRol);
 
       if (!rol) {

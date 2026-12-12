@@ -34,7 +34,7 @@
         <button type="button" class="cuenta-card" (click)="abrirFormulario('AEROLINEA')"> ✈️ Planificadora BOA </button>
         <button type="button" class="cuenta-card" (click)="abrirFormulario('AGAPEX')"> 📋 Planificadora AGAPEX</button>
         <button type="button" class="cuenta-card" (click)="registroPasajero()"> 👥 Pasajeros </button>
-        <button type="button" class="cuenta-card">🛡️ Administradoras</button>
+        <button type="button" class="cuenta-card" (click)="abrirFormulario('ADMINISTRADORA')">🛡️ Administradoras</button>
       </div>
     }
     
@@ -44,6 +44,8 @@
       <h2>
         @if (vistaActual === 'formulario-pasajero') {
           Registrar pasajero
+        } @else if (tipoUsuario === 'ADMINISTRADORA') {
+          Registrar Administradora
         } @else {
           Registrar Planificadora
           {{ tipoUsuario === 'AEROLINEA' ? 'BOA' : 'AGAPEX' }}
