@@ -9,6 +9,22 @@
 
   <div desktopContent class="admin-content">
 
+    @if (vistaActual === 'inicio') {
+      <h2>Bienvenida al panel de Administradora</h2>
+      <p>Desde aquí puedes registrar las cuentas de acceso a AGAPEX.</p>
+
+      <div class="inicio-grid">
+        <button type="button" class="inicio-card" (click)="cambiarVista('crear-cuenta')">
+          <span class="inicio-card__icono ag-icon" aria-hidden="true">person_add</span>
+          <span class="inicio-card__texto">
+            <strong>Crear cuenta</strong>
+            <small>Registra planificadoras, pasajeros y administradoras.</small>
+          </span>
+          <span class="ag-icon inicio-card__flecha" aria-hidden="true">arrow_forward</span>
+        </button>
+      </div>
+    }
+
     @if (vistaActual === 'crear-cuenta') {
 
       <h2>Crear cuenta</h2>

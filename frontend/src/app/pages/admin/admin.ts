@@ -46,6 +46,11 @@ export class Admin {
 
   desktopNavItems = [
     {
+      label: 'Inicio',
+      icon: '⌂',
+      route: 'inicio'
+    },
+    {
       label: 'Crear cuenta',
       icon: '⊕',
       route: 'crear-cuenta'
@@ -53,8 +58,8 @@ export class Admin {
   ];
 
   cambiarVista(vista: string) {
-    if (vista === 'crear-cuenta') {
-      this.vistaActual = 'crear-cuenta';
+    if (vista === 'inicio' || vista === 'crear-cuenta') {
+      this.vistaActual = vista;
     }
   }
 
