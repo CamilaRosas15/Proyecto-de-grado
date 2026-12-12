@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 
 import { Admin } from './admin';
 import { Auth } from '../../core/services/auth';
+import { Modal } from '../../core/services/modal';
 
 describe('Admin (unitarias)', () => {
   let admin: Admin;
@@ -12,7 +13,9 @@ describe('Admin (unitarias)', () => {
     const http = jasmine.createSpyObj<HttpClient>('HttpClient', ['get', 'post']);
     const auth = jasmine.createSpyObj<Auth>('Auth', ['getSession']);
 
-    admin = new Admin(http, auth);
+    const modal = jasmine.createSpyObj<Modal>('Modal', ['exito', 'error']);
+
+    admin = new Admin(http, auth, modal);
     cargarRoles = spyOn(admin, 'cargarRoles').and.resolveTo();
     cargarAreas = spyOn(admin, 'cargarAreas').and.resolveTo();
   });

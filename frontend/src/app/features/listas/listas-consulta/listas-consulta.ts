@@ -1,5 +1,6 @@
 import { Component, EventEmitter, Input, OnInit, Output, computed, signal } from '@angular/core';
 import { AgButton } from '../../../shared/components/ag-button/ag-button';
+import { Modal } from '../../../core/services/modal';
 import {ESTADO_LABEL,EstadoLista,ListaDetalle,ListaResumen,ListasTransporte,TURNO_LABEL,formatearFecha,} from '../../../core/services/listas-transporte';
 
 @Component({
@@ -40,7 +41,10 @@ export class ListasConsulta implements OnInit {
     return estado ? this.listas().filter(l => l.estado === estado) : this.listas();
   });
 
-  constructor(private readonly servicio: ListasTransporte) {}
+  constructor(
+    private readonly servicio: ListasTransporte,
+    private readonly modal: Modal,
+  ) {}
 
   async ngOnInit() {
     this.filtroEstado.set(this.estadoInicial);
@@ -102,10 +106,12 @@ export class ListasConsulta implements OnInit {
   }
 
   async enviarDesdeTabla(lista: ListaResumen) {
-    const confirmado = window.confirm(
-      `¿Enviar a planificación la lista de ${lista.area_nombre} – Grupo ${lista.grupo} ` +
-        `(${formatearFecha(lista.fecha_servicio)}, ${TURNO_LABEL[lista.turno]})?\n` +
+    const confirmado = await this.modal.confirmar(
+      `Lista de ${lista.area_nombre} – Grupo ${lista.grupo} ` +
+        `(${formatearFecha(lista.fecha_servicio)}, ${TURNO_LABEL[lista.turno]}).\n` +
         'Una vez enviada, la Planificadora AGAPEX podrá verla.',
+      '¿Enviar a planificación?',
+      'Enviar',
     );
     if (!confirmado) return;
 

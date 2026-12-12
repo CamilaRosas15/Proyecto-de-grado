@@ -1,0 +1,60 @@
+.ag-modal__fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: #14204473;
+}
+
+.ag-modal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 400px;
+  padding: 28px 24px 22px;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 20px 48px #14204440;
+  text-align: center;
+}
+
+.ag-modal__icono {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 14px;
+  border-radius: 50%;
+  font-size: 32px;
+}
+
+.ag-modal--exito .ag-modal__icono { background: #ecfdf3; color: #067647; }
+.ag-modal--error .ag-modal__icono { background: #fef3f2; color: #b42318; }
+.ag-modal--info .ag-modal__icono,
+.ag-modal--confirmar .ag-modal__icono { background: #eeeaff; color: #5040a5; }
+
+.ag-modal__titulo {
+  margin: 0 0 8px;
+  color: #142044;
+  font-size: 18px;
+}
+
+.ag-modal__mensaje {
+  margin: 0 0 22px;
+  color: #475467;
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+
+.ag-modal__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}

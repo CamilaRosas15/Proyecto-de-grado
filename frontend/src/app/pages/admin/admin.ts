@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { Auth } from '../../core/services/auth';
+import { Modal } from '../../core/services/modal';
 
 @Component({
   selector: 'app-admin',
@@ -41,7 +42,8 @@ export class Admin {
 
   constructor(
     private readonly http: HttpClient,
-    private readonly auth: Auth
+    private readonly auth: Auth,
+    private readonly modal: Modal
   ) {}
 
   desktopNavItems = [
@@ -189,14 +191,14 @@ export class Admin {
       const rol = this.roles.find(r => r.nombre === nombreRol);
 
       if (!rol) {
-        alert('No se encontró el rol correspondiente.');
+        this.modal.error('No se encontró el rol correspondiente.');
         return;
       }
 
       const { data, error } = await this.auth.getSession();
 
       if (error || !data.session) {
-        alert('No hay una sesión activa.');
+        this.modal.error('Tu sesión terminó. Vuelve a iniciar sesión.', 'Sesión no válida');
         return;
       }
 
@@ -214,8 +216,8 @@ export class Admin {
           : {})
       };
 
-      await firstValueFrom(
-        this.http.post(
+      const respuesta = await firstValueFrom(
+        this.http.post<{ mensaje?: string }>(
           'http://localhost:3000/users',
           datosUsuario,
           {
@@ -226,7 +228,7 @@ export class Admin {
         )
       );
 
-      alert('Usuario registrado correctamente.');
+      this.modal.exito(respuesta.mensaje ?? 'Usuario registrado correctamente.', 'Cuenta creada');
 
       this.formulario = {
         nombres: '',
@@ -243,12 +245,13 @@ export class Admin {
       console.error('Error al registrar usuario:', error);
 
       const mensaje = error?.error?.message;
-      alert(
+      this.modal.error(
         Array.isArray(mensaje)
           ? mensaje.join(', ')
           : typeof mensaje === 'string'
             ? mensaje
-            : 'No se pudo registrar el usuario.'
+            : 'No se pudo registrar el usuario.',
+        'No se pudo registrar'
       );
     }
   }
@@ -268,7 +271,7 @@ export class Admin {
       const { data, error } = await this.auth.getSession();
 
       if (error || !data.session) {
-        alert('No hay una sesión activa.');
+        this.modal.error('Tu sesión terminó. Vuelve a iniciar sesión.', 'Sesión no válida');
         return;
       }
 
@@ -288,8 +291,8 @@ export class Admin {
         cargo: this.areas.find( area => area.id === this.formulario.area_id )?.nombre ?? ''
       };
 
-      await firstValueFrom(
-        this.http.post(
+      const respuesta = await firstValueFrom(
+        this.http.post<{ mensaje?: string }>(
           'http://localhost:3000/users/pasajeros',
           datosPasajero,
           {
@@ -300,7 +303,7 @@ export class Admin {
         )
       );
 
-      alert('Pasajero registrado correctamente.');
+      this.modal.exito(respuesta.mensaje ?? 'Pasajero registrado correctamente.', 'Pasajero registrado');
 
       this.formulario = {
         nombres: '',
@@ -326,12 +329,13 @@ export class Admin {
 
       const mensaje = error?.error?.message;
 
-      alert(
+      this.modal.error(
         Array.isArray(mensaje)
           ? mensaje.join(', ')
           : typeof mensaje === 'string'
             ? mensaje
-            : 'No se pudo registrar el pasajero.'
+            : 'No se pudo registrar el pasajero.',
+        'No se pudo registrar'
       );
     }
   }
