@@ -100,30 +100,44 @@
     [class.ag-mobile--passenger]="mobileTheme === 'passenger'">
 
     <header class="ag-mobile__header">
-      <div class="ag-mobile__brand">
-        <h1>AGAPEX</h1>
-        <span>Transporte de Personal</span>
+      <div class="ag-mobile__top">
+        <div class="ag-mobile__brand">
+          <span class="ag-mobile__logo">AGAPEX<span class="ag-brand__accent">❯</span></span>
+          <span class="ag-mobile__subtitle">Transporte Empresarial</span>
+        </div>
+
+        <div class="ag-mobile__acciones">
+          @if (mobileBellRoute) {
+            <a class="ag-mobile__circulo" [routerLink]="mobileBellRoute" aria-label="Notificaciones">
+              <span class="ag-icon" aria-hidden="true">notifications</span>
+              @if (mobileNotificaciones > 0) {
+                <span class="ag-mobile__punto" aria-hidden="true"></span>
+              }
+            </a>
+          }
+
+          <button
+            type="button"
+            class="ag-mobile__circulo"
+            aria-label="Cerrar sesión"
+            title="Cerrar sesión"
+            [disabled]="cerrandoSesion()"
+            (click)="cerrarSesion()">
+            <span class="ag-icon" aria-hidden="true">logout</span>
+          </button>
+        </div>
       </div>
 
-      <div class="ag-mobile__acciones">
-        <span class="ag-mobile__bell" aria-hidden="true">♧</span>
-
-        <button
-          type="button"
-          class="ag-mobile__logout"
-          aria-label="Cerrar sesión"
-          title="Cerrar sesión"
-          [disabled]="cerrandoSesion()"
-          (click)="cerrarSesion()">
-          <span class="ag-icon" aria-hidden="true">logout</span>
-        </button>
+      <div class="ag-mobile__welcome">
+        <span class="ag-mobile__avatar">
+          <span class="ag-icon" aria-hidden="true">{{ mobileAvatarIcon }}</span>
+        </span>
+        <div>
+          <h1>Hola, {{ nombresAutenticado || userName }}</h1>
+          <p>{{ mobileTitle }}</p>
+        </div>
       </div>
     </header>
-
-    <section class="ag-mobile__welcome">
-      <h2>Hola, {{ nombreAutenticado || userName }}</h2>
-      <p>{{ mobileTitle }}</p>
-    </section>
 
     <main class="ag-mobile__content">
       <ng-content select="[mobileContent]"></ng-content>
@@ -137,7 +151,9 @@
           [routerLinkActiveOptions]="{ exact: true }"
           class="ag-mobile__link">
 
-          <span class="ag-mobile__icon">{{ item.icon }}</span>
+          <span class="ag-mobile__icon">
+            <span class="ag-icon" aria-hidden="true">{{ item.icon }}</span>
+          </span>
           <span>{{ item.label }}</span>
         </a>
       }

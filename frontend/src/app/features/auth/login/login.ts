@@ -92,6 +92,12 @@ async iniciarSesion(form: NgForm) {
     } else if (usuario.roles?.nombre === 'PLANIFICADOR') {
       await this.router.navigateByUrl('/planning-agapex');
 
+    } else if (usuario.roles?.nombre === 'CONDUCTOR') {
+      await this.router.navigateByUrl('/driver');
+
+    } else if (usuario.roles?.nombre === 'PASAJERO') {
+      await this.router.navigateByUrl('/passenger');
+
     } else {
       await this.auth.signOut();
       this.mostrarMensaje('error', 'Tu perfil todavía no está habilitado.');

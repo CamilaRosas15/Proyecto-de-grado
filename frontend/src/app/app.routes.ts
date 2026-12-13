@@ -45,15 +45,19 @@ export const routes: Routes = [
     path: 'driver',
     canActivate: [authGuard],
     data: { roles: ['CONDUCTOR'] },
-    loadComponent: () =>
-      import('./pages/driver/driver').then(m => m.Driver)
+    children: [
+      { path: '', loadComponent: () => import('./pages/driver/driver').then(m => m.Driver) },
+      { path: ':seccion', loadComponent: () => import('./pages/driver/driver').then(m => m.Driver) }
+    ]
   },
   {
     path: 'passenger',
     canActivate: [authGuard],
     data: { roles: ['PASAJERO'] },
-    loadComponent: () =>
-      import('./pages/passenger/passenger').then(m => m.Passenger)
+    children: [
+      { path: '', loadComponent: () => import('./pages/passenger/passenger').then(m => m.Passenger) },
+      { path: ':seccion', loadComponent: () => import('./pages/passenger/passenger').then(m => m.Passenger) }
+    ]
   },
   {
     path: '**',

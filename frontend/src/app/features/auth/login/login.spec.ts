@@ -138,6 +138,8 @@ describe('Login (unitarias)', () => {
       ['ADMINISTRADORA', '/admin'],
       ['RESPONSABLE_AEROLINEA', '/planning-aerolinea'],
       ['PLANIFICADOR', '/planning-agapex'],
+      ['CONDUCTOR', '/driver'],
+      ['PASAJERO', '/passenger'],
     ];
 
     for (const [rol, ruta] of rutas) {
@@ -165,7 +167,7 @@ describe('Login (unitarias)', () => {
 
     it('cierra la sesión si el rol no está habilitado en la web', async () => {
       auth.signIn.and.resolveTo(sesionOk);
-      http.get.and.returnValue(of(usuarioConRol('CONDUCTOR')));
+      http.get.and.returnValue(of(usuarioConRol('ROL_DESCONOCIDO')));
 
       await component.iniciarSesion(formValido);
 

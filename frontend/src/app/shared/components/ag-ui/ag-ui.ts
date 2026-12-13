@@ -31,7 +31,12 @@ export class AgUi implements OnInit{
 
   @Input() mobileNavItems: { label: string; icon: string; route: string; }[] = [];
 
+  @Input() mobileAvatarIcon = 'person';
+  @Input() mobileBellRoute = '';
+  @Input() mobileNotificaciones = 0;
+
   nombreAutenticado = '';
+  nombresAutenticado = '';
   inicialesAutenticado = '';
 
   readonly menuAbierto = signal(false);
@@ -95,6 +100,8 @@ export class AgUi implements OnInit{
           }
         })
       );
+
+      this.nombresAutenticado = usuario.nombres.trim();
 
       this.nombreAutenticado =
         `${usuario.nombres} ${usuario.apellidos}`.trim();
