@@ -10,10 +10,6 @@ export interface DatosModal {
   textoCancelar?: string;
 }
 
-/**
- * Muestra mensajes en un modal propio en lugar de alert() y confirm()
- * del navegador. El modal se dibuja en <app-ag-modal> (app.html).
- */
 @Injectable({ providedIn: 'root' })
 export class Modal {
   readonly actual = signal<DatosModal | null>(null);
@@ -32,7 +28,6 @@ export class Modal {
     return this.abrir({ tipo: 'info', titulo, mensaje, textoAceptar: 'Aceptar' }).then(() => {});
   }
 
-  /** Devuelve true si la persona presiona el botón de aceptar. */
   confirmar(
     mensaje: string,
     titulo = '¿Estás segura?',
@@ -50,7 +45,6 @@ export class Modal {
   }
 
   private abrir(datos: DatosModal): Promise<boolean> {
-    // Si ya había uno abierto, se cierra como cancelado.
     this.cerrar(false);
     this.actual.set(datos);
     return new Promise(resolve => (this.responder = resolve));

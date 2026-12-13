@@ -7,18 +7,12 @@ import { of, throwError } from 'rxjs';
 import { authGuard, RUTA_POR_ROL } from './auth-guard';
 import { Auth } from '../services/auth';
 
-/**
- * PRUEBAS UNITARIAS DEL GUARD DE RUTAS
- * Supabase (Auth), el backend (HttpClient) y el Router se simulan.
- * El guard recuerda el rol por token, por eso cada prueba usa un token distinto.
- */
 describe('authGuard (unitarias)', () => {
   let auth: jasmine.SpyObj<Auth>;
   let http: jasmine.SpyObj<HttpClient>;
   let router: jasmine.SpyObj<Router>;
   let contador = 0;
 
-  /** Token nuevo para cada prueba, así no se usa el rol guardado de otra. */
   const tokenNuevo = () => `token-${Date.now()}-${++contador}`;
 
   function conSesion(token: string | null) {
@@ -32,7 +26,6 @@ describe('authGuard (unitarias)', () => {
     http.get.and.returnValue(of({ roles: nombre ? { nombre } : null }));
   }
 
-  /** Ejecuta el guard como si se entrara a una ruta con esos roles permitidos. */
   function entrar(rolesPermitidos?: string[]) {
     const ruta = { data: rolesPermitidos ? { roles: rolesPermitidos } : {} } as unknown as ActivatedRouteSnapshot;
     return TestBed.runInInjectionContext(() =>

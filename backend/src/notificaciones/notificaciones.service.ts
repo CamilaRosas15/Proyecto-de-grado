@@ -21,7 +21,6 @@ const COLUMNAS = 'id, tipo, titulo, mensaje, enlace, leida, creada_en, leida_en'
 export class NotificacionesService {
   constructor(private readonly supabaseService: SupabaseService) {}
 
-  /** Crea la misma notificación para varios usuarios. Devuelve cuántas creó. */
   async crearParaUsuarios(usuarioIds: string[], datos: NuevaNotificacion): Promise<number> {
     if (usuarioIds.length === 0) return 0;
 
@@ -42,7 +41,6 @@ export class NotificacionesService {
     return filas.length;
   }
 
-  /** Crea la notificación para todos los usuarios activos de un rol. */
   async crearParaRol(rol: string, datos: NuevaNotificacion): Promise<number> {
     const { data, error } = await this.supabaseService.client
       .from('usuarios')

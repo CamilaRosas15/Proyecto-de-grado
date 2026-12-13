@@ -140,11 +140,6 @@ export class Notificaciones {
     this.noLeidas.set(this.lista().filter(n => !n.leida).length);
   }
 
-  /**
-   * Sin conexión: la campana se pone gris y se reintenta en el siguiente ciclo.
-   * Sesión vencida (401) o cuenta sin acceso (403): se detiene el sondeo y se vuelve al login.
-   * Devuelve true si el error ya fue atendido.
-   */
   private async manejarError(error: unknown): Promise<boolean> {
     if (error instanceof Error && error.message === 'SIN_SESION') {
       this.reiniciar();

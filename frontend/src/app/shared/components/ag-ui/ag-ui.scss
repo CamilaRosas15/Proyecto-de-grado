@@ -55,7 +55,6 @@
   font-size: 18px;
 }
 
-
 .ag-sidebar__navigation {
   display: flex;
   flex-direction: column;
@@ -208,7 +207,6 @@
 .ag-content {
   min-height: calc(100vh - 58px);
 }
-
 
 .ag-mobile {
   --header-de: #082b57;
@@ -456,7 +454,6 @@
   }
 }
 
-/* Campana sin conexión con el servidor (escritorio y móvil) */
 .ag-sin-conexion {
   opacity: 0.45;
   filter: grayscale(1);

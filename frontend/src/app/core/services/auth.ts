@@ -8,10 +8,6 @@ import { environment } from '../../../environments/environment';
 export class Auth {
   private readonly supabase: SupabaseClient;
 
-  /**
-   * Datos del enlace del correo (bienvenida o recuperación). Se leen antes de
-   * crear el cliente porque Supabase borra la dirección después de procesarla.
-   */
   private readonly enlaceRecuperacion: boolean;
   private readonly errorEnlace: string | null;
 
@@ -53,7 +49,6 @@ export class Auth {
   });
   }
 
-  /** Error del enlace del correo, por ejemplo 'otp_expired' si ya venció. */
   getErrorEnlace(): string | null {
     return this.errorEnlace;
   }
