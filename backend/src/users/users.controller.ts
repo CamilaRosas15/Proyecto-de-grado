@@ -3,6 +3,7 @@ import { UsersService } from './users.service';
 import { AuthService } from '../auth/auth.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { CreatePassengerDto } from './dto/create-passenger.dto';
+import { CreateConductorDto } from './dto/create-conductor.dto';
 
 @Controller('users')
 export class UsersController {
@@ -29,6 +30,26 @@ export class UsersController {
     }
 
     return this.usersService.createPassenger(createPassengerDto);
+  }
+
+  @Post('conductores')
+  async createConductor(
+    @Headers('authorization') authorization: string,
+    @Body() createConductorDto: CreateConductorDto,
+  ) {
+    const usuario = await this.authService.getCurrentUser(authorization);
+
+    const roles = usuario.roles as | { nombre: string } | { nombre: string }[] | null;
+
+    const rol = Array.isArray(roles) ? roles[0]?.nombre : roles?.nombre;
+
+    if (rol !== 'ADMINISTRADORA') {
+      throw new ForbiddenException(
+        'No tienes permisos para registrar conductores',
+      );
+    }
+
+    return this.usersService.createConductor(createConductorDto);
   }
 
   @Post()

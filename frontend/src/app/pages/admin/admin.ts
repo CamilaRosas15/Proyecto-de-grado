@@ -15,7 +15,7 @@ import { Modal } from '../../core/services/modal';
 })
 export class Admin {
 
-  vistaActual: 'inicio' | 'crear-cuenta' | 'formulario-usuario' | 'formulario-pasajero' = 'inicio';
+  vistaActual: 'inicio' | 'crear-cuenta' | 'formulario-usuario' | 'formulario-pasajero' | 'formulario-conductor' = 'inicio';
 
   tipoUsuario: 'AEROLINEA' | 'AGAPEX' | 'ADMINISTRADORA' | null = null;
 
@@ -31,6 +31,20 @@ export class Admin {
   gruposDisponibles: string[] = [];
   roles: { id: string; nombre: string }[] = [];
   
+  readonly tiposVehiculo = [
+    { valor: 'MOVIL', nombre: 'Móvil' },
+    { valor: 'BUS', nombre: 'Bus' },
+    { valor: 'VAGONETA', nombre: 'Vagoneta' },
+    { valor: 'COASTER', nombre: 'Coaster' }
+  ];
+
+  formularioConductor = {
+    telefono: '',
+    tipo: '',
+    licencia_numero: '',
+    licencia_vence: ''
+  };
+
   formularioPasajero = {
     telefono: '',
     direccion: '',
@@ -76,6 +90,12 @@ export class Admin {
     if (tipo === 'AEROLINEA') {
       this.cargarAreas();
     }
+  }
+
+  registroConductor() {
+    this.formulario = { nombres: '', apellidos: '', email: '', password: '', area_id: '', grupo: '' };
+    this.formularioConductor = { telefono: '', tipo: '', licencia_numero: '', licencia_vence: '' };
+    this.vistaActual = 'formulario-conductor';
   }
 
   registroPasajero() {
@@ -262,6 +282,11 @@ export class Admin {
       return;
     }
 
+    if (this.vistaActual === 'formulario-conductor') {
+      this.registrarConductor();
+      return;
+    }
+
     this.registrarUsuario();
   }
 
@@ -335,6 +360,57 @@ export class Admin {
           : typeof mensaje === 'string'
             ? mensaje
             : 'No se pudo registrar el pasajero.',
+        'No se pudo registrar'
+      );
+    }
+  }
+
+  async registrarConductor() {
+    try {
+      const { data, error } = await this.auth.getSession();
+
+      if (error || !data.session) {
+        this.modal.error('Tu sesión terminó. Vuelve a iniciar sesión.', 'Sesión no válida');
+        return;
+      }
+
+      const datosConductor = {
+        nombres: this.formulario.nombres.trim(),
+        apellidos: this.formulario.apellidos.trim(),
+        email: this.formulario.email.trim(),
+        password: this.formulario.password,
+        telefono: this.formularioConductor.telefono.trim(),
+        tipo: this.formularioConductor.tipo,
+        licencia_numero: this.formularioConductor.licencia_numero.trim(),
+        licencia_vence: this.formularioConductor.licencia_vence || undefined
+      };
+
+      const respuesta = await firstValueFrom(
+        this.http.post<{ mensaje?: string }>(
+          'http://localhost:3000/users/conductores',
+          datosConductor,
+          {
+            headers: {
+              Authorization: `Bearer ${data.session.access_token}`
+            }
+          }
+        )
+      );
+
+      this.modal.exito(respuesta.mensaje ?? 'Conductor registrado correctamente.', 'Conductor registrado');
+      this.volverACuentas();
+
+    } catch (error: any) {
+      console.error('Error al registrar conductor:', error);
+
+      const mensaje = error?.error?.message;
+
+      this.modal.error(
+        Array.isArray(mensaje)
+          ? mensaje.join(', ')
+          : typeof mensaje === 'string'
+            ? mensaje
+            : 'No se pudo registrar el conductor.',
         'No se pudo registrar'
       );
     }

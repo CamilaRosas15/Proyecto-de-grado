@@ -35,15 +35,18 @@
         <button type="button" class="cuenta-card" (click)="abrirFormulario('AGAPEX')"> 📋 Planificadora AGAPEX</button>
         <button type="button" class="cuenta-card" (click)="registroPasajero()"> 👥 Pasajeros </button>
         <button type="button" class="cuenta-card" (click)="abrirFormulario('ADMINISTRADORA')">🛡️ Administradoras</button>
+        <button type="button" class="cuenta-card" (click)="registroConductor()">🚐 Conductores</button>
       </div>
     }
     
-    @if (vistaActual === 'formulario-usuario' || vistaActual === 'formulario-pasajero') {
+    @if (vistaActual === 'formulario-usuario' || vistaActual === 'formulario-pasajero' || vistaActual === 'formulario-conductor') {
       <button type="button" class="volver-btn" (click)="volverACuentas()">  ← Volver </button>
 
       <h2>
         @if (vistaActual === 'formulario-pasajero') {
           Registrar pasajero
+        } @else if (vistaActual === 'formulario-conductor') {
+          Registrar conductor
         } @else if (tipoUsuario === 'ADMINISTRADORA') {
           Registrar Administradora
         } @else {
@@ -55,6 +58,8 @@
       <p>
         @if (vistaActual === 'formulario-pasajero') {
           Completa los datos personales, ubicación y área laboral.
+        } @else if (vistaActual === 'formulario-conductor') {
+          Completa sus datos personales, vehículo y licencia de conducir.
         } @else {
           Completa los datos para crear su cuenta de acceso.
         }
@@ -132,6 +137,33 @@
             </div>
           }
 
+          @if (vistaActual === 'formulario-conductor') {
+            <div class="campo">
+              <label for="telefono_conductor">Teléfono</label>
+              <input id="telefono_conductor" name="telefono_conductor" type="tel" [(ngModel)]="formularioConductor.telefono" placeholder="Ingrese teléfono" required>
+            </div>
+
+            <div class="campo">
+              <label for="tipo_vehiculo">Tipo de vehículo</label>
+              <select id="tipo_vehiculo" name="tipo_vehiculo" [(ngModel)]="formularioConductor.tipo" required>
+                <option value="">Seleccione un vehículo</option>
+                @for (tipo of tiposVehiculo; track tipo.valor) {
+                  <option [value]="tipo.valor">{{ tipo.nombre }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="campo">
+              <label for="licencia_numero">Número de licencia</label>
+              <input id="licencia_numero" name="licencia_numero" type="text" [(ngModel)]="formularioConductor.licencia_numero" placeholder="Ingrese número de licencia" required>
+            </div>
+
+            <div class="campo">
+              <label for="licencia_vence">Vencimiento de la licencia</label>
+              <input id="licencia_vence" name="licencia_vence" type="date" [(ngModel)]="formularioConductor.licencia_vence">
+            </div>
+          }
+
           @if (vistaActual === 'formulario-pasajero') {
 
             <div class="campo">
@@ -180,7 +212,7 @@
 
           <button type="button" class="cancelar-btn" (click)="volverACuentas()"> Cancelar </button>
           <button type="submit" class="registrar-btn">
-            {{ vistaActual === 'formulario-pasajero' ? 'Registrar pasajero' : 'Registrar usuario' }}
+            {{ vistaActual === 'formulario-pasajero' ? 'Registrar pasajero' : vistaActual === 'formulario-conductor' ? 'Registrar conductor' : 'Registrar usuario' }}
           </button>
         </div>
       </form>

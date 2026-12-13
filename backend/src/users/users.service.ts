@@ -2,6 +2,7 @@ import {Injectable,BadRequestException,ConflictException,InternalServerErrorExce
 import { SupabaseService } from '../supabase/supabase.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { CreatePassengerDto } from './dto/create-passenger.dto';
+import { CreateConductorDto, TIPOS_VEHICULO } from './dto/create-conductor.dto';
 
 const MINIMO_PASSWORD = 8;
 
@@ -445,6 +446,106 @@ export class UsersService {
       throw new InternalServerErrorException(
         'No se pudo completar el registro del pasajero'
       );
+    }
+  }
+
+  async createConductor(dto: CreateConductorDto) {
+    const supabase = this.supabaseService.client;
+
+    const telefono = dto.telefono?.trim();
+    const tipo = dto.tipo?.trim().toUpperCase();
+    const licenciaNumero = dto.licencia_numero?.trim();
+    const licenciaVence = dto.licencia_vence?.trim() || null;
+
+    if (!telefono || !tipo || !licenciaNumero) {
+      throw new BadRequestException(
+        'El teléfono, el tipo de vehículo y el número de licencia son obligatorios'
+      );
+    }
+
+    if (!(TIPOS_VEHICULO as readonly string[]).includes(tipo)) {
+      throw new BadRequestException(
+        'El tipo de vehículo debe ser Móvil, Bus, Vagoneta o Coaster'
+      );
+    }
+
+    if (licenciaVence) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(licenciaVence) || isNaN(Date.parse(licenciaVence))) {
+        throw new BadRequestException('La fecha de vencimiento de la licencia no es válida');
+      }
+
+      const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/La_Paz' }).format(new Date());
+      if (licenciaVence < hoy) {
+        throw new BadRequestException('La licencia de conducir está vencida');
+      }
+    }
+
+    const { data: rol, error: rolError } = await supabase
+      .from('roles')
+      .select('id')
+      .eq('nombre', 'CONDUCTOR')
+      .maybeSingle();
+
+    if (rolError || !rol) {
+      throw new InternalServerErrorException('No se encontró el rol CONDUCTOR');
+    }
+
+    const resultado = await this.createUser({
+      nombres: dto.nombres,
+      apellidos: dto.apellidos,
+      email: dto.email,
+      password: dto.password,
+      rol_id: rol.id,
+    }, { enviarBienvenida: false });
+
+    const usuarioId = resultado.usuario.id;
+
+    const { data: conductor, error: conductorError } = await supabase
+      .from('conductores')
+      .insert({
+        usuario_id: usuarioId,
+        tipo,
+        telefono,
+        licencia_numero: licenciaNumero,
+        licencia_vence: licenciaVence,
+        activo: true,
+      })
+      .select('id')
+      .single();
+
+    if (conductorError || !conductor) {
+      console.error('Error al registrar conductor:', conductorError?.message);
+      await this.revertirUsuario(usuarioId);
+      throw new InternalServerErrorException(
+        'No se pudo completar el registro del conductor'
+      );
+    }
+
+    const correoEnviado = await this.enviarCorreoBienvenida(resultado.usuario.email);
+
+    return {
+      mensaje: this.mensajeRegistro('Conductor registrado correctamente.', correoEnviado),
+      correo_enviado: correoEnviado,
+      usuario: resultado.usuario,
+      conductor_id: conductor.id,
+    };
+  }
+
+  private async revertirUsuario(usuarioId: string) {
+    const supabase = this.supabaseService.client;
+
+    const { data: usuario } = await supabase
+      .from('usuarios')
+      .select('auth_user_id')
+      .eq('id', usuarioId)
+      .maybeSingle();
+
+    const { error: e1 } = await supabase.from('usuarios').delete().eq('id', usuarioId);
+    if (e1) console.error('Error al revertir usuario:', e1.message);
+
+    if (usuario?.auth_user_id) {
+      const { error: e2 } = await supabase.auth.admin.deleteUser(usuario.auth_user_id);
+      if (e2) console.error('Error al revertir Auth:', e2.message);
     }
   }
 
