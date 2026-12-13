@@ -38,9 +38,12 @@
       }
 
       @case ('listas-aerolinea') {
-        <app-listas-consulta
-          modo="agapex"
-          (volver)="cambiarVista('inicio')" />
+        @for (id of [listaAbierta()]; track id) {
+          <app-listas-consulta
+            modo="agapex"
+            [listaInicialId]="id"
+            (volver)="cambiarVista('inicio')" />
+        }
       }
     }
   </div>

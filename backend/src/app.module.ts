@@ -7,6 +7,7 @@ import { AuthController } from './auth/auth.controller';
 import { UsersModule } from './users/users.module';
 import { AuthService } from './auth/auth.service';
 import { ListasModule } from './listas/listas.module';
+import { NotificacionesModule } from './notificaciones/notificaciones.module';
 
 @Module({
   imports: [
@@ -15,6 +16,7 @@ import { ListasModule } from './listas/listas.module';
     }),
     UsersModule,
     ListasModule,
+    NotificacionesModule,
   ],
   controllers: [AppController, AuthController],
   providers: [AppService,SupabaseService, AuthService],

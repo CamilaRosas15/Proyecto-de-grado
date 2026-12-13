@@ -1,17 +1,19 @@
-import { Component, Input, Output, EventEmitter, OnInit, ChangeDetectorRef, ElementRef, HostListener, signal } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnInit, OnDestroy, ChangeDetectorRef, ElementRef, HostListener, signal, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { Auth } from '../../../core/services/auth';
+import { Notificaciones } from '../../../core/services/notificaciones';
+import { AgNotificaciones } from '../ag-notificaciones/ag-notificaciones';
 
 @Component({
   selector: 'app-ag-ui',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive],
+  imports: [RouterLink, RouterLinkActive, AgNotificaciones],
   templateUrl: './ag-ui.html',
   styleUrl: './ag-ui.scss'
 })
-export class AgUi implements OnInit{
+export class AgUi implements OnInit, OnDestroy {
   @Input() profileName = '';
   @Input() userName = '';
   @Input() mainLabel = '';
@@ -33,14 +35,16 @@ export class AgUi implements OnInit{
 
   @Input() mobileAvatarIcon = 'person';
   @Input() mobileBellRoute = '';
-  @Input() mobileNotificaciones = 0;
 
   nombreAutenticado = '';
   nombresAutenticado = '';
   inicialesAutenticado = '';
 
   readonly menuAbierto = signal(false);
+  readonly notificacionesAbiertas = signal(false);
   readonly cerrandoSesion = signal(false);
+
+  readonly notificaciones = inject(Notificaciones);
 
   constructor(
     private readonly auth: Auth,
@@ -51,26 +55,39 @@ export class AgUi implements OnInit{
   ) {}
 
   alternarMenu(): void {
+    this.notificacionesAbiertas.set(false);
     this.menuAbierto.update(abierto => !abierto);
+  }
+
+  alternarNotificaciones(): void {
+    this.menuAbierto.set(false);
+    this.notificacionesAbiertas.update(abierto => !abierto);
   }
 
   @HostListener('document:click', ['$event'])
   alHacerClicFuera(evento: MouseEvent): void {
-    const menu = this.elemento.nativeElement.querySelector('.ag-user-menu');
-    if (this.menuAbierto() && menu && !menu.contains(evento.target as Node)) {
+    const objetivo = evento.target as Node;
+    const host = this.elemento.nativeElement;
+
+    if (this.menuAbierto() && !host.querySelector('.ag-user-menu')?.contains(objetivo)) {
       this.menuAbierto.set(false);
+    }
+    if (this.notificacionesAbiertas() && !host.querySelector('.ag-bell')?.contains(objetivo)) {
+      this.notificacionesAbiertas.set(false);
     }
   }
 
   @HostListener('document:keydown.escape')
   alPresionarEscape(): void {
     this.menuAbierto.set(false);
+    this.notificacionesAbiertas.set(false);
   }
 
   async cerrarSesion(): Promise<void> {
     if (this.cerrandoSesion()) return;
 
     this.cerrandoSesion.set(true);
+    this.notificaciones.reiniciar();
     try {
       await this.auth.signOut();
     } catch (error) {
@@ -89,6 +106,8 @@ export class AgUi implements OnInit{
       if (error || !data.session) {
         return;
       }
+
+      this.notificaciones.iniciarSondeo();
 
       const usuario = await firstValueFrom(
         this.http.get<{
@@ -115,5 +134,9 @@ export class AgUi implements OnInit{
     } finally {
       this.cdr.markForCheck();
     }
+  }
+
+  ngOnDestroy(): void {
+    this.notificaciones.detenerSondeo();
   }
 }

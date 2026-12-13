@@ -44,9 +44,28 @@
       </div>
 
       <div class="ag-header__user">
-        <span class="ag-notification" aria-label="Notificaciones">
-          ♧
-        </span>
+        <div class="ag-bell">
+          <button
+            type="button"
+            class="ag-bell__boton"
+            [class.ag-sin-conexion]="notificaciones.sinConexion()"
+            [attr.title]="notificaciones.sinConexion() ? 'Sin conexión con el servidor' : null"
+            aria-haspopup="dialog"
+            [attr.aria-expanded]="notificacionesAbiertas()"
+            [attr.aria-label]="notificaciones.sinConexion() ? 'Notificaciones: sin conexión con el servidor' : 'Notificaciones, ' + notificaciones.noLeidas() + ' sin leer'"
+            (click)="alternarNotificaciones()">
+            <span class="ag-icon" aria-hidden="true">notifications</span>
+            @if (notificaciones.noLeidas() > 0) {
+              <span class="ag-bell__contador">{{ notificaciones.noLeidas() > 9 ? '9+' : notificaciones.noLeidas() }}</span>
+            }
+          </button>
+
+          @if (notificacionesAbiertas()) {
+            <div class="ag-bell__panel" role="dialog" aria-label="Notificaciones">
+              <app-ag-notificaciones variante="panel" (abierta)="notificacionesAbiertas.set(false)" />
+            </div>
+          }
+        </div>
 
         <div class="ag-user-menu">
           <button
@@ -108,9 +127,13 @@
 
         <div class="ag-mobile__acciones">
           @if (mobileBellRoute) {
-            <a class="ag-mobile__circulo" [routerLink]="mobileBellRoute" aria-label="Notificaciones">
+            <a
+              class="ag-mobile__circulo"
+              [class.ag-sin-conexion]="notificaciones.sinConexion()"
+              [routerLink]="mobileBellRoute"
+              [attr.aria-label]="notificaciones.sinConexion() ? 'Notificaciones: sin conexión con el servidor' : 'Notificaciones'">
               <span class="ag-icon" aria-hidden="true">notifications</span>
-              @if (mobileNotificaciones > 0) {
+              @if (notificaciones.noLeidas() > 0) {
                 <span class="ag-mobile__punto" aria-hidden="true"></span>
               }
             </a>

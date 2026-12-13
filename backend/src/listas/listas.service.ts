@@ -1,6 +1,7 @@
 import {Injectable,BadRequestException,NotFoundException,ConflictException,InternalServerErrorException,} from '@nestjs/common';
 import { SupabaseService } from '../supabase/supabase.service';
 import { UsersService } from '../users/users.service';
+import { NotificacionesService } from '../notificaciones/notificaciones.service';
 import { CreateListaDto, TURNOS, Turno } from './dto/create-lista.dto';
 
 export interface ConsultaListas {
@@ -63,6 +64,7 @@ export class ListasService {
   constructor(
     private readonly supabaseService: SupabaseService,
     private readonly usersService: UsersService,
+    private readonly notificacionesService: NotificacionesService,
   ) {}
 
   async crear(dto: CreateListaDto, creadoPor: string) {
@@ -275,10 +277,40 @@ export class ListasService {
       throw new InternalServerErrorException('No se pudo publicar la lista');
     }
 
+    const listaPublicada = await this.obtener(id, { usuarioId, rol: 'RESPONSABLE_AEROLINEA' });
+
+    await this.avisarListaEnviada(listaPublicada);
+
     return {
       mensaje: 'Lista publicada correctamente',
-      lista: await this.obtener(id, { usuarioId, rol: 'RESPONSABLE_AEROLINEA' }),
+      lista: listaPublicada,
     };
+  }
+
+  private async avisarListaEnviada(lista: {
+    id: string;
+    area_nombre: string;
+    grupo: string;
+    fecha_servicio: string;
+    turno: Turno;
+    pasajeros?: unknown[];
+  }) {
+    const turnos: Record<Turno, string> = { MANANA: 'Mañana', TARDE: 'Tarde', NOCHE: 'Noche' };
+    const [anio, mes, dia] = lista.fecha_servicio.split('-');
+    const cantidad = lista.pasajeros?.length ?? 0;
+
+    try {
+      await this.notificacionesService.crearParaRol('PLANIFICADOR', {
+        tipo: 'LISTA_ENVIADA',
+        titulo: `Nueva lista: ${lista.area_nombre} – Grupo ${lista.grupo}`,
+        mensaje:
+          `La aerolínea envió la lista del ${dia}/${mes}/${anio} (turno ${turnos[lista.turno]}) ` +
+          `con ${cantidad} pasajero${cantidad === 1 ? '' : 's'}.`,
+        enlace: `/planning-agapex?lista=${lista.id}`,
+      });
+    } catch (error) {
+      console.error('No se pudo notificar la lista enviada:', error);
+    }
   }
 
   private aplicarVisibilidad<Q extends { eq: (c: string, v: string) => Q }>(

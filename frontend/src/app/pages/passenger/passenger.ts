@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { AgUi } from '../../shared/components/ag-ui/ag-ui';
+import { AgNotificaciones } from '../../shared/components/ag-notificaciones/ag-notificaciones';
 
 interface Seccion {
   titulo: string;
@@ -14,7 +15,7 @@ interface Seccion {
 @Component({
   selector: 'app-passenger',
   standalone: true,
-  imports: [AgUi, RouterLink],
+  imports: [AgUi, RouterLink, AgNotificaciones],
   templateUrl: './passenger.html',
   styleUrl: './passenger.scss'
 })
@@ -72,6 +73,8 @@ export class Passenger {
     this.route.paramMap.pipe(map(p => p.get('seccion'))),
     { initialValue: null }
   );
+
+  readonly esNotificaciones = computed(() => this.clave() === 'notificaciones');
 
   readonly seccion = computed(() => {
     const clave = this.clave();
