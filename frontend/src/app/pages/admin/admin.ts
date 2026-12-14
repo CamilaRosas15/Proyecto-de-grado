@@ -6,6 +6,24 @@ import { firstValueFrom } from 'rxjs';
 import { Auth } from '../../core/services/auth';
 import { Modal } from '../../core/services/modal';
 
+export function leerCoordenadas(
+  texto: string
+): { latitud: number; longitud: number } | null | 'INVALIDAS' {
+  const limpio = texto.trim();
+  if (!limpio) return null;
+
+  const partes = limpio.split(/[,;\s]+/).filter(Boolean);
+  if (partes.length !== 2) return 'INVALIDAS';
+
+  const latitud = Number(partes[0]);
+  const longitud = Number(partes[1]);
+  const valido =
+    Number.isFinite(latitud) && Number.isFinite(longitud) &&
+    latitud >= -90 && latitud <= 90 && longitud >= -180 && longitud <= 180;
+
+  return valido ? { latitud, longitud } : 'INVALIDAS';
+}
+
 @Component({
   selector: 'app-admin',
   standalone: true,
@@ -49,6 +67,7 @@ export class Admin {
     telefono: '',
     direccion: '',
     enlace_mapa: '',
+    coordenadas: '',
     referencia: '',
     cargo: ''
   };
@@ -112,6 +131,7 @@ export class Admin {
       telefono: '',
       direccion: '',
       enlace_mapa: '',
+      coordenadas: '',
       referencia: '',
       cargo: ''
     };
@@ -292,6 +312,15 @@ export class Admin {
 
 
   async registrarPasajero() {
+    const coordenadas = leerCoordenadas(this.formularioPasajero.coordenadas);
+    if (coordenadas === 'INVALIDAS') {
+      this.modal.error(
+        'Escribe la latitud y la longitud separadas por coma, por ejemplo: -17.783300, -63.182100',
+        'Coordenadas no válidas'
+      );
+      return;
+    }
+
     try {
       const { data, error } = await this.auth.getSession();
 
@@ -309,6 +338,8 @@ export class Admin {
         telefono: this.formularioPasajero.telefono.trim(),
         direccion: this.formularioPasajero.direccion.trim(),
         enlace_mapa: this.formularioPasajero.enlace_mapa.trim(),
+        latitud: coordenadas?.latitud ?? null,
+        longitud: coordenadas?.longitud ?? null,
         referencia: this.formularioPasajero.referencia.trim(),
 
         area_id: this.formulario.area_id,
@@ -343,6 +374,7 @@ export class Admin {
         telefono: '',
         direccion: '',
         enlace_mapa: '',
+        coordenadas: '',
         referencia: '',
         cargo: ''
       };

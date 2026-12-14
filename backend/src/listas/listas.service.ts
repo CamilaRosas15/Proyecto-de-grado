@@ -1,6 +1,6 @@
 import {Injectable,BadRequestException,NotFoundException,ConflictException,InternalServerErrorException,} from '@nestjs/common';
 import { SupabaseService } from '../supabase/supabase.service';
-import { UsersService } from '../users/users.service';
+import { UsersService, enlaceDesdeCoordenadas } from '../users/users.service';
 import { NotificacionesService } from '../notificaciones/notificaciones.service';
 import { CreateListaDto, TURNOS, Turno } from './dto/create-lista.dto';
 
@@ -40,7 +40,7 @@ const SELECT_DETALLE = `
       id,
       telefono,
       usuarios ( nombres, apellidos ),
-      ubicaciones ( direccion, referencia, enlace_mapa )
+      ubicaciones ( direccion, referencia, enlace_mapa, latitud, longitud )
     )
   )
 `;
@@ -223,6 +223,8 @@ export class ListasService {
         const p = uno<any>(lp.pasajeros);
         const u = uno<any>(p?.usuarios);
         const ub = uno<any>(p?.ubicaciones);
+        const latitud = ub?.latitud != null ? Number(ub.latitud) : null;
+        const longitud = ub?.longitud != null ? Number(ub.longitud) : null;
         return {
           pasajero_id: lp.pasajero_id,
           nombres: u?.nombres ?? '',
@@ -230,7 +232,11 @@ export class ListasService {
           telefono: p?.telefono ?? null,
           direccion: ub?.direccion ?? null,
           referencia: ub?.referencia ?? null,
-          enlace_mapa: ub?.enlace_mapa ?? null,
+          enlace_mapa:
+            ub?.enlace_mapa ??
+            (latitud !== null && longitud !== null ? enlaceDesdeCoordenadas(latitud, longitud) : null),
+          latitud,
+          longitud,
         };
       })
       .sort((a: any, b: any) =>

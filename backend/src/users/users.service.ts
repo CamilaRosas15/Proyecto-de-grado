@@ -8,6 +8,10 @@ const MINIMO_PASSWORD = 8;
 
 const URL_ACTIVAR_CUENTA = 'http://localhost:4200/activar-cuenta';
 
+export function enlaceDesdeCoordenadas(latitud: number, longitud: number): string {
+  return `https://www.google.com/maps?q=${latitud},${longitud}`;
+}
+
 @Injectable()
 export class UsersService {
   constructor(
@@ -231,6 +235,32 @@ export class UsersService {
     return data;
   }
 
+  private validarCoordenadas(
+    latitud: unknown,
+    longitud: unknown
+  ): { latitud: number; longitud: number } | null {
+    const vacio = (v: unknown) => v === undefined || v === null || v === '';
+
+    if (vacio(latitud) && vacio(longitud)) {
+      return null;
+    }
+
+    const lat = Number(latitud);
+    const lng = Number(longitud);
+
+    if (vacio(latitud) || vacio(longitud) || !Number.isFinite(lat) || !Number.isFinite(lng)) {
+      throw new BadRequestException('Las coordenadas deben tener latitud y longitud numéricas');
+    }
+
+    if (lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+      throw new BadRequestException(
+        'Coordenadas fuera de rango: la latitud va de -90 a 90 y la longitud de -180 a 180'
+      );
+    }
+
+    return { latitud: Number(lat.toFixed(6)), longitud: Number(lng.toFixed(6)) };
+  }
+
   async createPassenger(dto: CreatePassengerDto) {
     const supabase = this.supabaseService.client;
 
@@ -256,6 +286,11 @@ export class UsersService {
         `La contraseña inicial (carnet) debe tener al menos ${MINIMO_PASSWORD} caracteres`
       );
     }
+
+    const coordenadas = this.validarCoordenadas(dto.latitud, dto.longitud);
+    const enlaceMapa =
+      dto.enlace_mapa?.trim() ||
+      (coordenadas ? enlaceDesdeCoordenadas(coordenadas.latitud, coordenadas.longitud) : null);
 
     const { data: rol, error: rolError } = await supabase
       .from('roles')
@@ -337,8 +372,10 @@ export class UsersService {
         .from('ubicaciones')
         .insert({
           direccion,
-          enlace_mapa: dto.enlace_mapa?.trim() || null,
-          referencia: dto.referencia?.trim() || null
+          enlace_mapa: enlaceMapa,
+          referencia: dto.referencia?.trim() || null,
+          latitud: coordenadas?.latitud ?? null,
+          longitud: coordenadas?.longitud ?? null
         })
         .select('id')
         .single();

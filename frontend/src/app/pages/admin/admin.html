@@ -97,7 +97,7 @@
           </div>
 
           <div class="campo campo-completo">
-            <label for="password">Contraseña inicial (número de carnet)</label>
+            <label for="password">Contraseña inicial</label>
             <input id="password" name="password"
               type="password"
               [(ngModel)]="formulario.password"
@@ -179,6 +179,11 @@
             <div class="campo">
               <label for="enlace_mapa">Enlace de ubicación</label>
               <input id="enlace_mapa" name="enlace_mapa" type="url" [(ngModel)]="formularioPasajero.enlace_mapa" placeholder="Enlace de Google Maps">
+            </div>
+
+            <div class="campo">
+              <label for="coordenadas">Coordenadas (latitud, longitud)</label>
+              <input id="coordenadas" name="coordenadas" type="text" inputmode="decimal" [(ngModel)]="formularioPasajero.coordenadas" placeholder="-17.783300, -63.182100">
             </div>
 
             <div class="campo">

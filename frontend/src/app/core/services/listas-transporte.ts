@@ -55,6 +55,8 @@ export interface PasajeroLista {
   direccion: string | null;
   referencia: string | null;
   enlace_mapa: string | null;
+  latitud: number | null;
+  longitud: number | null;
 }
 
 export interface ListaDetalle extends ListaResumen {
