@@ -3,5 +3,45 @@
   mobileTheme="driver"
   userName="Conductor"
   mobileTitle="Panel de conductor"
+  mobileAvatarIcon="search_hands_free"
+  mobileBellRoute="/driver/notificaciones"
   [mobileNavItems]="navItems">
+
+  <div mobileContent>
+    @if (seccion(); as s) {
+      <h2 class="titulo-seccion">
+        <span class="ag-icon" aria-hidden="true">{{ s.icono }}</span>
+        {{ s.titulo }}
+      </h2>
+
+      @if (esNotificaciones()) {
+        <app-ag-notificaciones variante="pagina" />
+      } @else {
+        <div class="vacio">
+          <span class="vacio__icono ag-icon" aria-hidden="true">{{ s.icono }}</span>
+          <strong>{{ s.vacio }}</strong>
+          <p>{{ s.detalle }}</p>
+        </div>
+      }
+    } @else {
+      <a class="proximo" routerLink="/driver/proximo">
+        <span class="proximo__icono ag-icon" aria-hidden="true">event_upcoming</span>
+        <span class="proximo__texto">
+          <strong>Próximo servicio</strong>
+          <small>Aún no tienes servicios asignados</small>
+        </span>
+        <span class="proximo__flecha ag-icon" aria-hidden="true">chevron_right</span>
+      </a>
+
+      <div class="tarjetas">
+        @for (t of tarjetas; track t.ruta) {
+          <a class="tarjeta" [routerLink]="t.ruta">
+            <span class="tarjeta__icono ag-icon" aria-hidden="true">{{ t.icono }}</span>
+            <strong>{{ t.titulo }}</strong>
+            <small>{{ t.texto }}</small>
+          </a>
+        }
+      </div>
+    }
+  </div>
 </app-ag-ui>

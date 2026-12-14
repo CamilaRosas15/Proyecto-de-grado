@@ -341,3 +341,26 @@
     flex-direction: column;
   }
 }
+
+.field input.input-error,
+.password-field input.input-error {
+  border-color: #c2283f;
+}
+
+.field-error {
+  color: #c2283f;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.notice--error {
+  background: #fff5f6;
+  border: 1px solid #f1b5bf;
+  color: #b42318;
+}
+
+.notice--exito {
+  background: #ecfdf3;
+  border: 1px solid #abefc6;
+  color: #067647;
+}

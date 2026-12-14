@@ -1,0 +1,28 @@
+@if (modal.actual(); as datos) {
+  <div class="ag-modal__fondo" (click)="modal.cerrar(false)">
+    <div
+      [class]="'ag-modal ag-modal--' + datos.tipo"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="ag-modal-titulo"
+      aria-describedby="ag-modal-mensaje"
+      (click)="$event.stopPropagation()">
+
+      <span class="ag-modal__icono ag-icon" aria-hidden="true">{{ icono[datos.tipo] }}</span>
+
+      <h2 id="ag-modal-titulo" class="ag-modal__titulo">{{ datos.titulo }}</h2>
+      <p id="ag-modal-mensaje" class="ag-modal__mensaje">{{ datos.mensaje }}</p>
+
+      <div class="ag-modal__acciones">
+        @if (datos.textoCancelar) {
+          <app-ag-button variant="outline" (clicked)="modal.cerrar(false)">
+            {{ datos.textoCancelar }}
+          </app-ag-button>
+        }
+        <app-ag-button variant="primary" (clicked)="modal.cerrar(true)">
+          {{ datos.textoAceptar }}
+        </app-ag-button>
+      </div>
+    </div>
+  </div>
+}

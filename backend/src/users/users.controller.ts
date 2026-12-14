@@ -1,8 +1,9 @@
-import {Controller,Get,Post,Body,Headers,ForbiddenException,} from '@nestjs/common';
+import {Controller,Get,Post,Body,Headers,Query,ForbiddenException,BadRequestException,} from '@nestjs/common';
 import { UsersService } from './users.service';
 import { AuthService } from '../auth/auth.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { CreatePassengerDto } from './dto/create-passenger.dto';
+import { CreateConductorDto } from './dto/create-conductor.dto';
 
 @Controller('users')
 export class UsersController {
@@ -29,6 +30,26 @@ export class UsersController {
     }
 
     return this.usersService.createPassenger(createPassengerDto);
+  }
+
+  @Post('conductores')
+  async createConductor(
+    @Headers('authorization') authorization: string,
+    @Body() createConductorDto: CreateConductorDto,
+  ) {
+    const usuario = await this.authService.getCurrentUser(authorization);
+
+    const roles = usuario.roles as | { nombre: string } | { nombre: string }[] | null;
+
+    const rol = Array.isArray(roles) ? roles[0]?.nombre : roles?.nombre;
+
+    if (rol !== 'ADMINISTRADORA') {
+      throw new ForbiddenException(
+        'No tienes permisos para registrar conductores',
+      );
+    }
+
+    return this.usersService.createConductor(createConductorDto);
   }
 
   @Post()
@@ -61,13 +82,65 @@ export class UsersController {
 
     const rol = Array.isArray(roles) ? roles[0]?.nombre : roles?.nombre;
 
-    if (rol !== 'ADMINISTRADORA') {
+    if (rol !== 'ADMINISTRADORA' && rol !== 'RESPONSABLE_AEROLINEA') {
       throw new ForbiddenException(
         'No tienes permisos para consultar las áreas',
       );
     }
 
     return this.usersService.getAreas();
+  }
+
+  @Get('grupos')
+  async getGrupos(
+    @Headers('authorization') authorization: string,
+    @Query('areaId') areaId?: string,
+  ) {
+    const usuario = await this.authService.getCurrentUser(authorization);
+
+    const roles = usuario.roles as | { nombre: string } | { nombre: string }[] | null;
+
+    const rol = Array.isArray(roles) ? roles[0]?.nombre : roles?.nombre;
+
+    if (rol !== 'RESPONSABLE_AEROLINEA') {
+      throw new ForbiddenException(
+        'No tienes permisos para consultar los grupos',
+      );
+    }
+
+    if (!areaId?.trim()) {
+      throw new BadRequestException('El área es obligatoria');
+    }
+
+    return this.usersService.getGruposPorArea(areaId.trim());
+  }
+
+  @Get('pasajeros')
+  async getPasajeros(
+    @Headers('authorization') authorization: string,
+    @Query('areaId') areaId?: string,
+    @Query('grupo') grupo?: string,
+  ) {
+    const usuario = await this.authService.getCurrentUser(authorization);
+
+    const roles = usuario.roles as | { nombre: string } | { nombre: string }[] | null;
+
+    const rol = Array.isArray(roles) ? roles[0]?.nombre : roles?.nombre;
+
+    if (rol !== 'RESPONSABLE_AEROLINEA') {
+      throw new ForbiddenException(
+        'No tienes permisos para consultar estos pasajeros',
+      );
+    }
+
+    if (!areaId?.trim() || !grupo?.trim()) {
+      throw new BadRequestException('El área y el grupo son obligatorios');
+    }
+
+    return this.usersService.getPasajerosPorAreaYGrupo(
+      areaId.trim(),
+      grupo.trim().toUpperCase(),
+    );
   }
 
   @Get('roles')

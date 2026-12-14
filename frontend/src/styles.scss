@@ -1,25 +1,21 @@
 
 @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&display=block');
 
 :root {
-  /* Colores de Agapex */
   --ag-primary: #7c3aed;
   --ag-primary-hover: #6d28d9;
   --ag-secondary: #2563eb;
   --ag-sidebar: #18244d;
 
-  /* Superficies */
   --ag-background: #f5f7fc;
   --ag-surface: #ffffff;
 
-  /* Textos */
   --ag-text: #1f2937;
   --ag-text-muted: #64748b;
 
-  /* Bordes */
   --ag-border: #e2e8f0;
 
-  /* Diseño */
   --ag-radius: 10px;
   --ag-font: 'Manrope', sans-serif;
 }
@@ -40,4 +36,20 @@ input,
 select,
 textarea {
   font: inherit;
+}
+
+.ag-icon {
+  font-family: 'Material Symbols Outlined';
+  font-weight: normal;
+  font-style: normal;
+  font-size: 20px;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: nowrap;
+  direction: ltr;
+  user-select: none;
+  -webkit-font-feature-settings: 'liga';
+  font-feature-settings: 'liga';
+  -webkit-font-smoothing: antialiased;
 }

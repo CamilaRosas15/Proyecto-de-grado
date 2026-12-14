@@ -1,0 +1,55 @@
+<div class="ag-notif" [class.ag-notif--panel]="variante === 'panel'">
+  <div class="ag-notif__cabecera">
+    @if (variante === 'panel') {
+      <strong>Notificaciones</strong>
+    } @else {
+      <span></span>
+    }
+    @if (servicio.noLeidas() > 0) {
+      <button type="button" class="ag-notif__todas" (click)="servicio.marcarTodasLeidas()">
+        Marcar todas como leídas
+      </button>
+    }
+  </div>
+
+  @if (servicio.sinConexion()) {
+    <p class="ag-notif__aviso" role="status">
+      <span class="ag-icon" aria-hidden="true">cloud_off</span>
+      No se pudo actualizar. Se reintentará automáticamente.
+    </p>
+  }
+
+  @if (servicio.cargando() && servicio.lista().length === 0) {
+    <p class="ag-notif__estado">Cargando notificaciones...</p>
+  } @else if (servicio.error()) {
+    <p class="ag-notif__estado ag-notif__estado--error">{{ servicio.error() }}</p>
+  } @else if (servicio.lista().length === 0) {
+    <div class="ag-notif__vacio">
+      <span class="ag-icon" aria-hidden="true">notifications_off</span>
+      <strong>No tienes notificaciones</strong>
+      <p>Aquí aparecerán los avisos de listas, asignaciones, cambios y cancelaciones.</p>
+    </div>
+  } @else {
+    <ul class="ag-notif__lista">
+      @for (n of servicio.lista(); track n.id) {
+        <li>
+          <button
+            type="button"
+            class="ag-notif__item"
+            [class.ag-notif__item--nueva]="!n.leida"
+            (click)="abrir(n)">
+            <span class="ag-notif__icono ag-icon" aria-hidden="true">{{ icono[n.tipo] }}</span>
+            <span class="ag-notif__texto">
+              <strong>{{ n.titulo }}</strong>
+              <span>{{ n.mensaje }}</span>
+              <small>{{ tiempo(n.creada_en) }}</small>
+            </span>
+            @if (!n.leida) {
+              <span class="ag-notif__punto" aria-label="Sin leer"></span>
+            }
+          </button>
+        </li>
+      }
+    </ul>
+  }
+</div>

@@ -2,6 +2,15 @@ import {Injectable,BadRequestException,ConflictException,InternalServerErrorExce
 import { SupabaseService } from '../supabase/supabase.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { CreatePassengerDto } from './dto/create-passenger.dto';
+import { CreateConductorDto, TIPOS_VEHICULO } from './dto/create-conductor.dto';
+
+const MINIMO_PASSWORD = 8;
+
+const URL_ACTIVAR_CUENTA = 'http://localhost:4200/activar-cuenta';
+
+export function enlaceDesdeCoordenadas(latitud: number, longitud: number): string {
+  return `https://www.google.com/maps?q=${latitud},${longitud}`;
+}
 
 @Injectable()
 export class UsersService {
@@ -9,7 +18,7 @@ export class UsersService {
     private readonly supabaseService: SupabaseService,
   ) {}
 
-  async createUser(dto: CreateUserDto) {
+  async createUser(dto: CreateUserDto, opciones = { enviarBienvenida: true }) {
     const nombres = dto.nombres?.trim();
     const apellidos = dto.apellidos?.trim();
     const email = dto.email?.trim().toLowerCase();
@@ -28,12 +37,10 @@ export class UsersService {
       throw new BadRequestException('Correo inválido');
     }
 
-    if (password !== undefined) {
-      if (typeof password !== 'string' || password.length < 8) {
-        throw new BadRequestException(
-          'La contraseña debe tener al menos 8 caracteres',
-        );
-      }
+    if (typeof password !== 'string' || password.length < MINIMO_PASSWORD) {
+      throw new BadRequestException(
+        `La contraseña inicial (carnet) debe tener al menos ${MINIMO_PASSWORD} caracteres`,
+      );
     }
 
     const supabase = this.supabaseService.client;
@@ -120,40 +127,21 @@ export class UsersService {
       );
     }
 
-    let authUserId: string;
-
-    if (password !== undefined) {
-      const { data, error } = await supabase.auth.admin.createUser({
+    const { data: cuentaAuth, error: cuentaError } =
+      await supabase.auth.admin.createUser({
         email,
         password,
         email_confirm: true,
       });
 
-      if (error || !data.user) {
-        throw new BadRequestException(
-          'No se pudo crear la cuenta: ' +
-          (error?.message ?? 'Error desconocido'),
-        );
-      }
-
-      authUserId = data.user.id;
-
-    } else {
-      const { data, error } = await supabase.auth.admin.inviteUserByEmail(
-        email,
-        {
-          redirectTo: 'http://localhost:4200/activar-cuenta',
-        },
+    if (cuentaError || !cuentaAuth.user) {
+      throw new BadRequestException(
+        'No se pudo crear la cuenta: ' +
+        (cuentaError?.message ?? 'Error desconocido'),
       );
-
-      if (error || !data.user) {
-        throw new BadRequestException(
-          'No se pudo enviar la invitación',
-        );
-      }
-
-      authUserId = data.user.id;
     }
+
+    const authUserId = cuentaAuth.user.id;
 
     const { data: nuevoUsuario, error: registroError } =
       await supabase
@@ -186,19 +174,40 @@ export class UsersService {
       );
     }
 
+    const correoEnviado = opciones.enviarBienvenida ? await this.enviarCorreoBienvenida(email) : false;
+
     return {
-      mensaje: password !== undefined
-        ? 'Usuario registrado con contraseña inicial'
-        : 'Usuario registrado e invitación enviada',
-      usuario: nuevoUsuario,  
+      mensaje: opciones.enviarBienvenida
+        ? this.mensajeRegistro('Usuario registrado correctamente.', correoEnviado)
+        : 'Usuario registrado correctamente.',
+      correo_enviado: correoEnviado,
+      usuario: nuevoUsuario,
     };
+  }
+
+  private async enviarCorreoBienvenida(email: string): Promise<boolean> {
+    const { error } = await this.supabaseService.client.auth
+      .resetPasswordForEmail(email, { redirectTo: URL_ACTIVAR_CUENTA });
+
+    if (error) {
+      console.error('No se pudo enviar el correo de bienvenida:', error.message);
+      return false;
+    }
+
+    return true;
+  }
+
+  private mensajeRegistro(base: string, correoEnviado: boolean): string {
+    return correoEnviado
+      ? `${base} Se envió un correo de bienvenida para que elija su contraseña.`
+      : `${base} No se pudo enviar el correo de bienvenida; puede ingresar con su carnet.`;
   }
 
   async getRoles() {
     const { data, error } = await this.supabaseService.client
       .from('roles')
       .select('id, nombre')
-      .in('nombre', ['PLANIFICADOR', 'RESPONSABLE_AEROLINEA'])
+      .in('nombre', ['ADMINISTRADORA', 'PLANIFICADOR', 'RESPONSABLE_AEROLINEA'])
       .order('nombre');
 
     if (error) {
@@ -226,6 +235,32 @@ export class UsersService {
     return data;
   }
 
+  private validarCoordenadas(
+    latitud: unknown,
+    longitud: unknown
+  ): { latitud: number; longitud: number } | null {
+    const vacio = (v: unknown) => v === undefined || v === null || v === '';
+
+    if (vacio(latitud) && vacio(longitud)) {
+      return null;
+    }
+
+    const lat = Number(latitud);
+    const lng = Number(longitud);
+
+    if (vacio(latitud) || vacio(longitud) || !Number.isFinite(lat) || !Number.isFinite(lng)) {
+      throw new BadRequestException('Las coordenadas deben tener latitud y longitud numéricas');
+    }
+
+    if (lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+      throw new BadRequestException(
+        'Coordenadas fuera de rango: la latitud va de -90 a 90 y la longitud de -180 a 180'
+      );
+    }
+
+    return { latitud: Number(lat.toFixed(6)), longitud: Number(lng.toFixed(6)) };
+  }
+
   async createPassenger(dto: CreatePassengerDto) {
     const supabase = this.supabaseService.client;
 
@@ -246,11 +281,16 @@ export class UsersService {
       throw new BadRequestException('Correo inválido');
     }
 
-    if (typeof password !== 'string' || password.length < 8) {
+    if (typeof password !== 'string' || password.length < MINIMO_PASSWORD) {
       throw new BadRequestException(
-        'La contraseña debe tener al menos 8 caracteres'
+        `La contraseña inicial (carnet) debe tener al menos ${MINIMO_PASSWORD} caracteres`
       );
     }
+
+    const coordenadas = this.validarCoordenadas(dto.latitud, dto.longitud);
+    const enlaceMapa =
+      dto.enlace_mapa?.trim() ||
+      (coordenadas ? enlaceDesdeCoordenadas(coordenadas.latitud, coordenadas.longitud) : null);
 
     const { data: rol, error: rolError } = await supabase
       .from('roles')
@@ -312,7 +352,7 @@ export class UsersService {
         email,
         password,
         rol_id: rol.id
-      });
+      }, { enviarBienvenida: false });
 
       usuarioId = resultado.usuario.id;
 
@@ -332,8 +372,10 @@ export class UsersService {
         .from('ubicaciones')
         .insert({
           direccion,
-          enlace_mapa: dto.enlace_mapa?.trim() || null,
-          referencia: dto.referencia?.trim() || null
+          enlace_mapa: enlaceMapa,
+          referencia: dto.referencia?.trim() || null,
+          latitud: coordenadas?.latitud ?? null,
+          longitud: coordenadas?.longitud ?? null
         })
         .select('id')
         .single();
@@ -387,8 +429,11 @@ export class UsersService {
         throw new Error(asignacionError.message);
       }
 
+      const correoEnviado = await this.enviarCorreoBienvenida(email);
+
       return {
-        mensaje: 'Pasajero registrado correctamente',
+        mensaje: this.mensajeRegistro('Pasajero registrado correctamente.', correoEnviado),
+        correo_enviado: correoEnviado,
         usuario: resultado.usuario,
         pasajero_id: pasajeroId
       };
@@ -439,6 +484,129 @@ export class UsersService {
         'No se pudo completar el registro del pasajero'
       );
     }
+  }
+
+  async createConductor(dto: CreateConductorDto) {
+    const supabase = this.supabaseService.client;
+
+    const telefono = dto.telefono?.trim();
+    const tipo = dto.tipo?.trim().toUpperCase();
+    const licenciaNumero = dto.licencia_numero?.trim();
+    const licenciaVence = dto.licencia_vence?.trim() || null;
+
+    if (!telefono || !tipo || !licenciaNumero) {
+      throw new BadRequestException(
+        'El teléfono, el tipo de vehículo y el número de licencia son obligatorios'
+      );
+    }
+
+    if (!(TIPOS_VEHICULO as readonly string[]).includes(tipo)) {
+      throw new BadRequestException(
+        'El tipo de vehículo debe ser Móvil, Bus, Vagoneta o Coaster'
+      );
+    }
+
+    if (licenciaVence) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(licenciaVence) || isNaN(Date.parse(licenciaVence))) {
+        throw new BadRequestException('La fecha de vencimiento de la licencia no es válida');
+      }
+
+      const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/La_Paz' }).format(new Date());
+      if (licenciaVence < hoy) {
+        throw new BadRequestException('La licencia de conducir está vencida');
+      }
+    }
+
+    const { data: rol, error: rolError } = await supabase
+      .from('roles')
+      .select('id')
+      .eq('nombre', 'CONDUCTOR')
+      .maybeSingle();
+
+    if (rolError || !rol) {
+      throw new InternalServerErrorException('No se encontró el rol CONDUCTOR');
+    }
+
+    const resultado = await this.createUser({
+      nombres: dto.nombres,
+      apellidos: dto.apellidos,
+      email: dto.email,
+      password: dto.password,
+      rol_id: rol.id,
+    }, { enviarBienvenida: false });
+
+    const usuarioId = resultado.usuario.id;
+
+    const { data: conductor, error: conductorError } = await supabase
+      .from('conductores')
+      .insert({
+        usuario_id: usuarioId,
+        tipo,
+        telefono,
+        licencia_numero: licenciaNumero,
+        licencia_vence: licenciaVence,
+        activo: true,
+      })
+      .select('id')
+      .single();
+
+    if (conductorError || !conductor) {
+      console.error('Error al registrar conductor:', conductorError?.message);
+      await this.revertirUsuario(usuarioId);
+      throw new InternalServerErrorException(
+        'No se pudo completar el registro del conductor'
+      );
+    }
+
+    const correoEnviado = await this.enviarCorreoBienvenida(resultado.usuario.email);
+
+    return {
+      mensaje: this.mensajeRegistro('Conductor registrado correctamente.', correoEnviado),
+      correo_enviado: correoEnviado,
+      usuario: resultado.usuario,
+      conductor_id: conductor.id,
+    };
+  }
+
+  private async revertirUsuario(usuarioId: string) {
+    const supabase = this.supabaseService.client;
+
+    const { data: usuario } = await supabase
+      .from('usuarios')
+      .select('auth_user_id')
+      .eq('id', usuarioId)
+      .maybeSingle();
+
+    const { error: e1 } = await supabase.from('usuarios').delete().eq('id', usuarioId);
+    if (e1) console.error('Error al revertir usuario:', e1.message);
+
+    if (usuario?.auth_user_id) {
+      const { error: e2 } = await supabase.auth.admin.deleteUser(usuario.auth_user_id);
+      if (e2) console.error('Error al revertir Auth:', e2.message);
+    }
+  }
+
+  async getGruposPorArea(areaId: string) {
+    const hoy = new Date().toISOString().slice(0, 10);
+
+    const { data, error } = await this.supabaseService.client
+      .from('asignaciones_area')
+      .select('grupo')
+      .eq('area_id', areaId)
+      .not('grupo', 'is', null)
+      .lte('fecha_inicio', hoy)
+      .or(`fecha_fin.is.null,fecha_fin.gte.${hoy}`);
+
+    if (error) {
+      console.error('Error al consultar grupos:', error.message);
+      throw new InternalServerErrorException(
+        'No se pudieron obtener los grupos'
+      );
+    }
+
+    return [...new Set((data ?? []).map(a => String(a.grupo).trim().toUpperCase()))]
+      .filter(g => g.length > 0)
+      .sort();
   }
 
   async getPasajerosPorAreaYGrupo(areaId: string, grupo: string) {

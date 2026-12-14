@@ -63,8 +63,9 @@
 
       <form
         #form="ngForm"
-        (ngSubmit)="iniciarSesion()"
+        (ngSubmit)="iniciarSesion(form)"
         class="login-form"
+        novalidate
       >
 
         <div class="field">
@@ -74,12 +75,22 @@
             id="email"
             name="email"
             type="email"
+            #emailCtrl="ngModel"
             [(ngModel)]="email"
+            [class.input-error]="emailCtrl.invalid && (emailCtrl.touched || intentoEnviar)"
             placeholder="ejemplo@correo.com"
             autocomplete="username"
             required
             email
           />
+
+          @if (emailCtrl.invalid && (emailCtrl.touched || intentoEnviar)) {
+            <small class="field-error">
+              {{ emailCtrl.errors?.['required']
+                ? 'Ingresa tu correo electrónico.'
+                : 'El correo no tiene un formato válido.' }}
+            </small>
+          }
         </div>
 
         <div class="field">
@@ -90,7 +101,9 @@
               id="password"
               name="password"
               [type]="mostrarPassword ? 'text' : 'password'"
+              #passwordCtrl="ngModel"
               [(ngModel)]="password"
+              [class.input-error]="passwordCtrl.invalid && (passwordCtrl.touched || intentoEnviar)"
               placeholder="Ingresa tu contraseña"
               autocomplete="current-password"
               required
@@ -107,6 +120,10 @@
               {{ mostrarPassword ? 'Ocultar' : 'Mostrar' }}
             </button>
           </div>
+
+          @if (passwordCtrl.invalid && (passwordCtrl.touched || intentoEnviar)) {
+            <small class="field-error">Ingresa tu contraseña.</small>
+          }
         </div>
 
         <div class="form-options">
@@ -128,14 +145,18 @@
           </button>
         </div>
 
-        <button class="submit-button" type="submit" [disabled]="form.invalid || cargando">
+        <button class="submit-button" type="submit" [disabled]="cargando">
           {{ cargando ? 'Ingresando...' : 'Iniciar sesión' }}
         </button>
 
       </form>
 
       @if (mensaje) {
-        <p class="notice" role="status">
+        <p
+          class="notice"
+          [class.notice--error]="tipoMensaje === 'error'"
+          [class.notice--exito]="tipoMensaje === 'exito'"
+          [attr.role]="tipoMensaje === 'error' ? 'alert' : 'status'">
           {{ mensaje }}
         </p>
       }

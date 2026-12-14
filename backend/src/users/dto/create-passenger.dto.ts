@@ -8,6 +8,8 @@ export class CreatePassengerDto {
 
   direccion!: string;
   enlace_mapa?: string;
+  latitud?: number | null;
+  longitud?: number | null;
   referencia?: string;
 
   area_id!: string;

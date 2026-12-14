@@ -1,0 +1,217 @@
+<button type="button" class="volver-btn" (click)="volver.emit()">← Volver</button>
+
+<h1 class="titulo">Crear lista de transporte</h1>
+<p class="subtitulo">
+  Registra la información del servicio y selecciona al personal que requiere transporte.
+</p>
+
+<section class="paso">
+  <header class="paso__header">
+    <span class="paso__numero">1</span>
+    <h2>Seleccionar área y grupo</h2>
+  </header>
+
+  <div class="paso__campos">
+    <label class="campo">
+      <span class="campo__label">Área <span class="req">*</span></span>
+      <span class="control" [class.control--error]="intentoEnviar() && !areaId()">
+        <span class="ag-icon control__icono" aria-hidden="true">build</span>
+        <select [disabled]="cargandoAreas()" (change)="onAreaChange($event)">
+          <option value="" [selected]="!areaId()">
+            {{ cargandoAreas() ? 'Cargando áreas...' : 'Selecciona un área' }}
+          </option>
+          @for (area of areas(); track area.id) {
+            <option [value]="area.id" [selected]="area.id === areaId()">{{ area.nombre }}</option>
+          }
+        </select>
+      </span>
+      @if (errorAreas()) {
+        <small class="campo__error">
+          {{ errorAreas() }}
+          <button type="button" class="link-btn" (click)="cargarAreas()">Reintentar</button>
+        </small>
+      } @else if (intentoEnviar() && !areaId()) {
+        <small class="campo__error">Selecciona un área.</small>
+      }
+    </label>
+
+    <label class="campo">
+      <span class="campo__label">Grupo <span class="req">*</span></span>
+      <span class="control" [class.control--error]="intentoEnviar() && !!areaId() && !grupo()">
+        <span class="ag-icon control__icono" aria-hidden="true">group</span>
+        <select [disabled]="!areaId() || cargandoGrupos()" (change)="onGrupoChange($event)">
+          <option value="" [selected]="!grupo()">
+            @if (!areaId()) { Primero selecciona un área }
+            @else if (cargandoGrupos()) { Cargando grupos... }
+            @else if (grupos().length === 0) { Sin grupos con personal }
+            @else { Selecciona un grupo }
+          </option>
+          @for (g of grupos(); track g) {
+            <option [value]="g" [selected]="g === grupo()">{{ g }}</option>
+          }
+        </select>
+      </span>
+      @if (errorGrupos()) {
+        <small class="campo__error">{{ errorGrupos() }}</small>
+      } @else if (areaId() && !cargandoGrupos() && grupos().length === 0) {
+        <small class="campo__ayuda">Esta área no tiene pasajeros asignados a ningún grupo.</small>
+      } @else if (intentoEnviar() && areaId() && !grupo()) {
+        <small class="campo__error">Selecciona un grupo.</small>
+      }
+    </label>
+  </div>
+</section>
+
+<section class="paso">
+  <header class="paso__header">
+    <span class="paso__numero">2</span>
+    <h2>Información del servicio</h2>
+  </header>
+
+  <div class="paso__campos">
+    <label class="campo">
+      <span class="campo__label">Fecha del servicio <span class="req">*</span></span>
+      <span class="control" [class.control--error]="(intentoEnviar() && !fecha()) || fechaInvalida()">
+        <span class="ag-icon control__icono" aria-hidden="true">calendar_month</span>
+        <input type="date" [min]="fechaMinima" [value]="fecha()" (change)="onFechaChange($event)" />
+      </span>
+      @if (fechaInvalida()) {
+        <small class="campo__error">La fecha no puede ser anterior a hoy.</small>
+      } @else if (intentoEnviar() && !fecha()) {
+        <small class="campo__error">Indica la fecha del servicio.</small>
+      }
+    </label>
+
+    <label class="campo">
+      <span class="campo__label">Turno <span class="req">*</span></span>
+      <span class="control" [class.control--error]="intentoEnviar() && !turno()">
+        @switch (turno()) {
+          @case ('NOCHE') {
+            <span class="ag-icon control__icono" aria-hidden="true">dark_mode</span>
+          }
+          @case ('TARDE') {
+            <span class="ag-icon control__icono" aria-hidden="true">wb_twilight</span>
+          }
+          @default {
+            <span class="ag-icon control__icono" aria-hidden="true">light_mode</span>
+          }
+        }
+        <select (change)="onTurnoChange($event)">
+          <option value="" [selected]="!turno()">Selecciona un turno</option>
+          @for (t of turnos; track t.valor) {
+            <option [value]="t.valor" [selected]="t.valor === turno()">{{ t.label }}</option>
+          }
+        </select>
+      </span>
+      @if (intentoEnviar() && !turno()) {
+        <small class="campo__error">Selecciona un turno.</small>
+      }
+    </label>
+  </div>
+</section>
+
+<section class="paso">
+  <header class="paso__header paso__header--acciones">
+    <span class="paso__numero">3</span>
+    <div class="paso__titulo">
+      <h2>Personal disponible</h2>
+      @if (consultado()) {
+        <p>Se muestran los pasajeros de {{ areaNombre() }} – Grupo {{ grupo() }}.</p>
+      } @else {
+        <p>Selecciona un área y un grupo y consulta el personal.</p>
+      }
+    </div>
+    <app-ag-button
+      class="accion-derecha"
+      variant="outline"
+      [disabled]="!areaId() || !grupo() || cargandoPasajeros()"
+      (clicked)="consultarPersonal()">
+      {{ cargandoPasajeros() ? 'Consultando...' : 'Consultar personal' }}
+    </app-ag-button>
+  </header>
+
+  @if (cargandoPasajeros()) {
+    <div class="estado">Consultando personal...</div>
+  } @else if (errorPasajeros()) {
+    <div class="estado estado--error">
+      {{ errorPasajeros() }}
+      <button type="button" class="link-btn" (click)="consultarPersonal()">Reintentar</button>
+    </div>
+  } @else if (!consultado()) {
+    <div class="estado">Aún no se ha consultado el personal.</div>
+  } @else if (pasajeros().length === 0) {
+    <div class="estado">No hay pasajeros activos en {{ areaNombre() }} – Grupo {{ grupo() }}.</div>
+  } @else {
+    <div class="tabla-wrap">
+      <table class="tabla">
+        <thead>
+          <tr>
+            <th class="col-check">
+              <label class="check-todos">
+                <input
+                  type="checkbox"
+                  [checked]="todosSeleccionados()"
+                  [indeterminate]="algunosSeleccionados()"
+                  (change)="toggleTodos()" />
+                Seleccionar todos ({{ pasajeros().length }})
+              </label>
+            </th>
+            <th>Nombre completo</th>
+            <th class="col-grupo">Grupo</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (p of pasajeros(); track p.pasajero_id) {
+            <tr [class.fila--sel]="estaSeleccionado(p.pasajero_id)" (click)="toggle(p.pasajero_id)">
+              <td class="col-check">
+                <input
+                  type="checkbox"
+                  [attr.aria-label]="'Seleccionar a ' + nombreCompleto(p)"
+                  [checked]="estaSeleccionado(p.pasajero_id)"
+                  (click)="$event.stopPropagation()"
+                  (change)="toggle(p.pasajero_id)" />
+              </td>
+              <td>
+                <span class="persona">
+                  <span class="ag-icon" aria-hidden="true">person</span>
+                  {{ nombreCompleto(p) }}
+                </span>
+              </td>
+              <td class="col-grupo">{{ p.grupo }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  @if (listaCreada(); as lista) {
+    <div class="aviso aviso--exito" role="status">
+      <div>
+        <strong>Lista creada correctamente.</strong>
+        {{ lista.area_nombre }} – Grupo {{ lista.grupo }} · {{ formatearFecha(lista.fecha_servicio) }}
+        · {{ turnoLabel[lista.turno] }} · {{ lista.cantidad_pasajeros }}
+        {{ lista.cantidad_pasajeros === 1 ? 'pasajero' : 'pasajeros' }}. Quedó como borrador.
+      </div>
+      <div class="aviso__acciones">
+        <button type="button" class="link-btn" (click)="verLista.emit(lista.id)">Ver lista</button>
+        <button type="button" class="link-btn" (click)="nuevaLista()">Crear otra</button>
+      </div>
+    </div>
+  }
+
+  @if (errorGuardar()) {
+    <div class="aviso aviso--error" role="alert">{{ errorGuardar() }}</div>
+  }
+
+  <footer class="paso__footer">
+    <span class="contador">
+      {{ cantidadSeleccionados() }}
+      {{ cantidadSeleccionados() === 1 ? 'pasajero seleccionado' : 'pasajeros seleccionados' }}
+    </span>
+    <app-ag-button [disabled]="guardando()" (clicked)="crearLista()">
+      <span class="ag-icon" aria-hidden="true">description</span>
+      {{ guardando() ? 'Creando...' : 'Crear lista' }}
+    </app-ag-button>
+  </footer>
+</section>

@@ -9,6 +9,22 @@
 
   <div desktopContent class="admin-content">
 
+    @if (vistaActual === 'inicio') {
+      <h2>Bienvenida al panel de Administradora</h2>
+      <p>Desde aquí puedes registrar las cuentas de acceso a AGAPEX.</p>
+
+      <div class="inicio-grid">
+        <button type="button" class="inicio-card" (click)="cambiarVista('crear-cuenta')">
+          <span class="inicio-card__icono ag-icon" aria-hidden="true">person_add</span>
+          <span class="inicio-card__texto">
+            <strong>Crear cuenta</strong>
+            <small>Registra planificadoras, pasajeros y administradoras.</small>
+          </span>
+          <span class="ag-icon inicio-card__flecha" aria-hidden="true">arrow_forward</span>
+        </button>
+      </div>
+    }
+
     @if (vistaActual === 'crear-cuenta') {
 
       <h2>Crear cuenta</h2>
@@ -18,16 +34,21 @@
         <button type="button" class="cuenta-card" (click)="abrirFormulario('AEROLINEA')"> ✈️ Planificadora BOA </button>
         <button type="button" class="cuenta-card" (click)="abrirFormulario('AGAPEX')"> 📋 Planificadora AGAPEX</button>
         <button type="button" class="cuenta-card" (click)="registroPasajero()"> 👥 Pasajeros </button>
-        <button type="button" class="cuenta-card">🛡️ Administradoras</button>
+        <button type="button" class="cuenta-card" (click)="abrirFormulario('ADMINISTRADORA')">🛡️ Administradoras</button>
+        <button type="button" class="cuenta-card" (click)="registroConductor()">🚐 Conductores</button>
       </div>
     }
     
-    @if (vistaActual === 'formulario-usuario' || vistaActual === 'formulario-pasajero') {
+    @if (vistaActual === 'formulario-usuario' || vistaActual === 'formulario-pasajero' || vistaActual === 'formulario-conductor') {
       <button type="button" class="volver-btn" (click)="volverACuentas()">  ← Volver </button>
 
       <h2>
         @if (vistaActual === 'formulario-pasajero') {
           Registrar pasajero
+        } @else if (vistaActual === 'formulario-conductor') {
+          Registrar conductor
+        } @else if (tipoUsuario === 'ADMINISTRADORA') {
+          Registrar Administradora
         } @else {
           Registrar Planificadora
           {{ tipoUsuario === 'AEROLINEA' ? 'BOA' : 'AGAPEX' }}
@@ -37,6 +58,8 @@
       <p>
         @if (vistaActual === 'formulario-pasajero') {
           Completa los datos personales, ubicación y área laboral.
+        } @else if (vistaActual === 'formulario-conductor') {
+          Completa sus datos personales, vehículo y licencia de conducir.
         } @else {
           Completa los datos para crear su cuenta de acceso.
         }
@@ -78,7 +101,7 @@
             <input id="password" name="password"
               type="password"
               [(ngModel)]="formulario.password"
-              placeholder="Mínimo 8 caracteres"
+              placeholder="Número de carnet (mínimo 8 caracteres)"
               minlength="8"
               autocomplete="new-password"
               required>
@@ -114,6 +137,33 @@
             </div>
           }
 
+          @if (vistaActual === 'formulario-conductor') {
+            <div class="campo">
+              <label for="telefono_conductor">Teléfono</label>
+              <input id="telefono_conductor" name="telefono_conductor" type="tel" [(ngModel)]="formularioConductor.telefono" placeholder="Ingrese teléfono" required>
+            </div>
+
+            <div class="campo">
+              <label for="tipo_vehiculo">Tipo de vehículo</label>
+              <select id="tipo_vehiculo" name="tipo_vehiculo" [(ngModel)]="formularioConductor.tipo" required>
+                <option value="">Seleccione un vehículo</option>
+                @for (tipo of tiposVehiculo; track tipo.valor) {
+                  <option [value]="tipo.valor">{{ tipo.nombre }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="campo">
+              <label for="licencia_numero">Número de licencia</label>
+              <input id="licencia_numero" name="licencia_numero" type="text" [(ngModel)]="formularioConductor.licencia_numero" placeholder="Ingrese número de licencia" required>
+            </div>
+
+            <div class="campo">
+              <label for="licencia_vence">Vencimiento de la licencia</label>
+              <input id="licencia_vence" name="licencia_vence" type="date" [(ngModel)]="formularioConductor.licencia_vence">
+            </div>
+          }
+
           @if (vistaActual === 'formulario-pasajero') {
 
             <div class="campo">
@@ -129,6 +179,11 @@
             <div class="campo">
               <label for="enlace_mapa">Enlace de ubicación</label>
               <input id="enlace_mapa" name="enlace_mapa" type="url" [(ngModel)]="formularioPasajero.enlace_mapa" placeholder="Enlace de Google Maps">
+            </div>
+
+            <div class="campo">
+              <label for="coordenadas">Coordenadas (latitud, longitud)</label>
+              <input id="coordenadas" name="coordenadas" type="text" inputmode="decimal" [(ngModel)]="formularioPasajero.coordenadas" placeholder="-17.783300, -63.182100">
             </div>
 
             <div class="campo">
@@ -162,7 +217,7 @@
 
           <button type="button" class="cancelar-btn" (click)="volverACuentas()"> Cancelar </button>
           <button type="submit" class="registrar-btn">
-            {{ vistaActual === 'formulario-pasajero' ? 'Registrar pasajero' : 'Registrar usuario' }}
+            {{ vistaActual === 'formulario-pasajero' ? 'Registrar pasajero' : vistaActual === 'formulario-conductor' ? 'Registrar conductor' : 'Registrar usuario' }}
           </button>
         </div>
       </form>

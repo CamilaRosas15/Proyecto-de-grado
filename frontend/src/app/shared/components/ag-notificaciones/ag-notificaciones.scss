@@ -1,0 +1,137 @@
+.ag-notif {
+  color: #142044;
+
+  &__cabecera {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+
+    strong { font-size: 16px; }
+  }
+
+  &__todas {
+    padding: 4px 0;
+    border: 0;
+    background: none;
+    color: #5040a5;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  &__lista {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__item {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    width: 100%;
+    padding: 14px;
+    border: 1px solid #e2e6ef;
+    border-radius: 14px;
+    background: #ffffff;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover { border-color: #b9addf; }
+
+    &--nueva {
+      border-color: #d9d0f5;
+      background: #f8f5ff;
+    }
+  }
+
+  &__icono {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: #eeeaff;
+    color: #5040a5;
+    font-size: 22px;
+  }
+
+  &__texto {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding-right: 14px;
+
+    strong { font-size: 14px; }
+    span { color: #475467; font-size: 13px; line-height: 1.4; }
+    small { color: #98a2b3; font-size: 11px; }
+  }
+
+  &__punto {
+    position: absolute;
+    top: 16px;
+    right: 14px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #d6284b;
+  }
+
+  &__aviso {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #fffaeb;
+    color: #b54708;
+    font-size: 12px;
+    font-weight: 600;
+
+    .ag-icon { font-size: 18px; }
+  }
+
+  &__estado {
+    margin: 12px 0;
+    color: #667085;
+    font-size: 13px;
+
+    &--error { color: #b42318; }
+  }
+
+  &__vacio {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 32px 16px;
+    border-radius: 16px;
+    background: #ffffff;
+    text-align: center;
+
+    .ag-icon { margin-bottom: 10px; color: #98a2b3; font-size: 44px; }
+    strong { font-size: 15px; }
+    p { margin: 6px 0 0; color: #667085; font-size: 13px; line-height: 1.5; }
+  }
+
+  &--panel {
+    .ag-notif__lista {
+      max-height: 360px;
+      overflow-y: auto;
+    }
+
+    .ag-notif__vacio {
+      padding: 20px 8px;
+      background: transparent;
+    }
+  }
+}

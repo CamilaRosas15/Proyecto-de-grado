@@ -44,19 +44,62 @@
       </div>
 
       <div class="ag-header__user">
-        <span class="ag-notification" aria-label="Notificaciones">
-          ♧
-        </span>
+        <div class="ag-bell">
+          <button
+            type="button"
+            class="ag-bell__boton"
+            [class.ag-sin-conexion]="notificaciones.sinConexion()"
+            [attr.title]="notificaciones.sinConexion() ? 'Sin conexión con el servidor' : null"
+            aria-haspopup="dialog"
+            [attr.aria-expanded]="notificacionesAbiertas()"
+            [attr.aria-label]="notificaciones.sinConexion() ? 'Notificaciones: sin conexión con el servidor' : 'Notificaciones, ' + notificaciones.noLeidas() + ' sin leer'"
+            (click)="alternarNotificaciones()">
+            <span class="ag-icon" aria-hidden="true">notifications</span>
+            @if (notificaciones.noLeidas() > 0) {
+              <span class="ag-bell__contador">{{ notificaciones.noLeidas() > 9 ? '9+' : notificaciones.noLeidas() }}</span>
+            }
+          </button>
 
-        <span class="ag-avatar">
-          {{ inicialesAutenticado || userInitials }}
-        </span>
+          @if (notificacionesAbiertas()) {
+            <div class="ag-bell__panel" role="dialog" aria-label="Notificaciones">
+              <app-ag-notificaciones variante="panel" (abierta)="notificacionesAbiertas.set(false)" />
+            </div>
+          }
+        </div>
 
-        <span class="ag-username">
-          {{ nombreAutenticado || userName }}
-        </span>
+        <div class="ag-user-menu">
+          <button
+            type="button"
+            class="ag-user-menu__trigger"
+            aria-haspopup="menu"
+            [attr.aria-expanded]="menuAbierto()"
+            (click)="alternarMenu()">
 
-        <span class="ag-chevron">⌄</span>
+            <span class="ag-avatar">
+              {{ inicialesAutenticado || userInitials }}
+            </span>
+
+            <span class="ag-username">
+              {{ nombreAutenticado || userName }}
+            </span>
+
+            <span class="ag-chevron" [class.ag-chevron--abierto]="menuAbierto()">⌄</span>
+          </button>
+
+          @if (menuAbierto()) {
+            <div class="ag-user-menu__panel" role="menu">
+              <button
+                type="button"
+                role="menuitem"
+                class="ag-user-menu__item"
+                [disabled]="cerrandoSesion()"
+                (click)="cerrarSesion()">
+                <span class="ag-icon" aria-hidden="true">logout</span>
+                {{ cerrandoSesion() ? 'Cerrando sesión...' : 'Cerrar sesión' }}
+              </button>
+            </div>
+          }
+        </div>
       </div>
     </header>
 
@@ -76,18 +119,48 @@
     [class.ag-mobile--passenger]="mobileTheme === 'passenger'">
 
     <header class="ag-mobile__header">
-      <div class="ag-mobile__brand">
-        <h1>AGAPEX</h1>
-        <span>Transporte de Personal</span>
+      <div class="ag-mobile__top">
+        <div class="ag-mobile__brand">
+          <span class="ag-mobile__logo">AGAPEX<span class="ag-brand__accent">❯</span></span>
+          <span class="ag-mobile__subtitle">Transporte Empresarial</span>
+        </div>
+
+        <div class="ag-mobile__acciones">
+          @if (mobileBellRoute) {
+            <a
+              class="ag-mobile__circulo"
+              [class.ag-sin-conexion]="notificaciones.sinConexion()"
+              [routerLink]="mobileBellRoute"
+              [attr.aria-label]="notificaciones.sinConexion() ? 'Notificaciones: sin conexión con el servidor' : 'Notificaciones'">
+              <span class="ag-icon" aria-hidden="true">notifications</span>
+              @if (notificaciones.noLeidas() > 0) {
+                <span class="ag-mobile__punto" aria-hidden="true"></span>
+              }
+            </a>
+          }
+
+          <button
+            type="button"
+            class="ag-mobile__circulo"
+            aria-label="Cerrar sesión"
+            title="Cerrar sesión"
+            [disabled]="cerrandoSesion()"
+            (click)="cerrarSesion()">
+            <span class="ag-icon" aria-hidden="true">logout</span>
+          </button>
+        </div>
       </div>
 
-      <span class="ag-mobile__bell" aria-hidden="true">♧</span>
+      <div class="ag-mobile__welcome">
+        <span class="ag-mobile__avatar">
+          <span class="ag-icon" aria-hidden="true">{{ mobileAvatarIcon }}</span>
+        </span>
+        <div>
+          <h1>Hola, {{ nombresAutenticado || userName }}</h1>
+          <p>{{ mobileTitle }}</p>
+        </div>
+      </div>
     </header>
-
-    <section class="ag-mobile__welcome">
-      <h2><h2>Hola, {{ nombreAutenticado || userName }}</h2></h2>
-      <p>{{ mobileTitle }}</p>
-    </section>
 
     <main class="ag-mobile__content">
       <ng-content select="[mobileContent]"></ng-content>
@@ -101,7 +174,9 @@
           [routerLinkActiveOptions]="{ exact: true }"
           class="ag-mobile__link">
 
-          <span class="ag-mobile__icon">{{ item.icon }}</span>
+          <span class="ag-mobile__icon">
+            <span class="ag-icon" aria-hidden="true">{{ item.icon }}</span>
+          </span>
           <span>{{ item.label }}</span>
         </a>
       }
