@@ -1,12 +1,13 @@
 import { Component, EventEmitter, Input, OnInit, Output, computed, signal } from '@angular/core';
 import { AgButton } from '../../../shared/components/ag-button/ag-button';
+import { MapaRuta } from '../../rutas/mapa-ruta/mapa-ruta';
 import { Modal } from '../../../core/services/modal';
 import {ESTADO_LABEL,EstadoLista,ListaDetalle,ListaResumen,ListasTransporte,TURNO_LABEL,formatearFecha,} from '../../../core/services/listas-transporte';
 
 @Component({
   selector: 'app-listas-consulta',
   standalone: true,
-  imports: [AgButton],
+  imports: [AgButton, MapaRuta],
   templateUrl: './listas-consulta.html',
   styleUrl: './listas-consulta.scss',
 })
@@ -28,6 +29,7 @@ export class ListasConsulta implements OnInit {
   filtroEstado = signal<EstadoLista | ''>('');
 
   enDetalle = signal(false);
+  verRuta = signal(false);
   detalle = signal<ListaDetalle | null>(null);
   cargandoDetalle = signal(false);
   errorDetalle = signal('');
@@ -84,6 +86,7 @@ export class ListasConsulta implements OnInit {
 
   async verDetalle(id: string) {
     this.enDetalle.set(true);
+    this.verRuta.set(false);
     this.detalle.set(null);
     this.errorDetalle.set('');
     this.mensajeDetalle.set('');

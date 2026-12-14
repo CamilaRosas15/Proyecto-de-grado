@@ -1,0 +1,214 @@
+.mapa-ruta {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: #142044;
+
+  &__controles {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 16px;
+
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #475467;
+    }
+
+    select {
+      min-width: 220px;
+      padding: 8px 10px;
+      border: 1px solid #d0d5dd;
+      border-radius: 10px;
+      background: #ffffff;
+      font-size: 14px;
+    }
+  }
+
+  &__sentido {
+    display: flex;
+    overflow: hidden;
+    border: 1px solid #d0d5dd;
+    border-radius: 10px;
+
+    button {
+      padding: 8px 14px;
+      border: 0;
+      background: #ffffff;
+      color: #475467;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+
+      &.activo {
+        background: #082b57;
+        color: #ffffff;
+      }
+    }
+  }
+
+  &__total {
+    display: flex;
+    flex-direction: column;
+    margin-left: auto;
+    text-align: right;
+
+    strong { font-size: 22px; }
+    span { color: #667085; font-size: 12px; }
+  }
+
+  &__descripcion,
+  &__aviso {
+    margin: 0;
+    color: #475467;
+    font-size: 13px;
+  }
+
+  &__aviso {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: #eef4ff;
+    color: #1d4ed8;
+  }
+
+  &__error {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #fef3f2;
+    color: #b42318;
+    font-size: 13px;
+  }
+
+  &__cuerpo {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: 14px;
+  }
+
+  &__mapa {
+    min-height: 520px;
+    border: 1px solid #e2e6ef;
+    border-radius: 14px;
+    transition: opacity 0.2s;
+
+    &.cargando { opacity: 0.5; }
+  }
+
+  &__grupos {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: 520px;
+    overflow-y: auto;
+  }
+}
+
+.grupo {
+  padding: 12px;
+  border: 1px solid #e2e6ef;
+  border-left: 5px solid #98a2b3;
+  border-radius: 12px;
+  background: #ffffff;
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: 13px;
+
+    span { color: #667085; }
+  }
+
+  ol, ul {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+  }
+
+  .orden {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  .datos {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+
+    small { color: #667085; }
+  }
+
+  a {
+    display: flex;
+    color: #dc2626;
+  }
+
+  &--sin-ubicacion {
+    border-left-color: #f79009;
+
+    li { color: #667085; }
+  }
+}
+
+.vacio {
+  color: #667085;
+  font-size: 13px;
+}
+
+:host ::ng-deep .mapa-ruta__marcador span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  box-shadow: 0 1px 4px #00000059;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+:host ::ng-deep .mapa-ruta__aeropuerto {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  background: #082b57;
+  box-shadow: 0 1px 6px #00000080;
+  color: #ffffff;
+
+  span { font-size: 20px; }
+}
+
+@media (max-width: 1000px) {
+  .mapa-ruta__cuerpo { grid-template-columns: 1fr; }
+}

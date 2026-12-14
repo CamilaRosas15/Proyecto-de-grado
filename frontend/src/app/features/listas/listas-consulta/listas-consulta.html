@@ -97,6 +97,21 @@
         </div>
       }
     </section>
+
+    @if (modo === 'agapex' && l.pasajeros.length > 0) {
+      <section class="paso">
+        <header class="paso__header">
+          <h2>Ruta de recojo</h2>
+          <app-ag-button class="accion-derecha" variant="outline" (clicked)="verRuta.set(!verRuta())">
+            <span class="ag-icon" aria-hidden="true">{{ verRuta() ? 'visibility_off' : 'map' }}</span>
+            {{ verRuta() ? 'Ocultar ruta' : 'Ver ruta' }}
+          </app-ag-button>
+        </header>
+        @if (verRuta()) {
+          <app-mapa-ruta [listaId]="l.id" />
+        }
+      </section>
+    }
   } @else {
     <div class="estado estado--error">{{ errorDetalle() }}</div>
   }
