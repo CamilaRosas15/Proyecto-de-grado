@@ -1,10 +1,23 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { AgUi } from '../../shared/components/ag-ui/ag-ui';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { Auth } from '../../core/services/auth';
 import { Modal } from '../../core/services/modal';
+import { CuentaDetalle, Cuentas } from '../../core/services/cuentas';
+import { ListasTransporte } from '../../core/services/listas-transporte';
+import { CuentasLista } from '../../features/cuentas/cuentas-lista/cuentas-lista';
+
+type Vista = 'inicio' | 'crear-cuenta' | 'cuentas' | 'formulario-usuario' | 'formulario-pasajero' | 'formulario-conductor';
+
+const GRUPOS_POR_AREA: Record<string, string[]> = {
+  'Tráfico': ['A', 'B', 'C'],
+  'Mantenimiento': ['A', 'B', 'C', 'D'],
+  'Administración': ['A'],
+  'Carga': ['A'],
+  'Rampa': ['A']
+};
 
 export function leerCoordenadas(
   texto: string
@@ -27,13 +40,24 @@ export function leerCoordenadas(
 @Component({
   selector: 'app-admin',
   standalone: true,
-  imports: [AgUi, FormsModule],
+  imports: [AgUi, FormsModule, CuentasLista],
   templateUrl: './admin.html',
   styleUrl: './admin.scss'
 })
 export class Admin {
 
-  vistaActual: 'inicio' | 'crear-cuenta' | 'formulario-usuario' | 'formulario-pasajero' | 'formulario-conductor' = 'inicio';
+  private readonly vista = signal<Vista>('inicio');
+
+  get vistaActual(): Vista {
+    return this.vista();
+  }
+
+  set vistaActual(vista: Vista) {
+    this.vista.set(vista);
+  }
+
+  readonly guardando = signal(false);
+  editandoId: string | null = null;
 
   tipoUsuario: 'AEROLINEA' | 'AGAPEX' | 'ADMINISTRADORA' | null = null;
 
@@ -76,7 +100,8 @@ export class Admin {
   constructor(
     private readonly http: HttpClient,
     private readonly auth: Auth,
-    private readonly modal: Modal
+    private readonly modal: Modal,
+    private readonly cuentas: Cuentas
   ) {}
 
   desktopNavItems = [
@@ -89,16 +114,23 @@ export class Admin {
       label: 'Crear cuenta',
       icon: '⊕',
       route: 'crear-cuenta'
+    },
+    {
+      label: 'Cuentas',
+      icon: '☰',
+      route: 'cuentas'
     }
   ];
 
   cambiarVista(vista: string) {
-    if (vista === 'inicio' || vista === 'crear-cuenta') {
+    if (vista === 'inicio' || vista === 'crear-cuenta' || vista === 'cuentas') {
+      this.editandoId = null;
       this.vistaActual = vista;
     }
   }
 
   abrirFormulario(tipo: 'AEROLINEA' | 'AGAPEX' | 'ADMINISTRADORA') {
+    this.editandoId = null;
     this.tipoUsuario = tipo;
 
     this.formulario = { nombres: '', apellidos: '', email: '', password: '', area_id: '', grupo: '' };
@@ -112,12 +144,14 @@ export class Admin {
   }
 
   registroConductor() {
+    this.editandoId = null;
     this.formulario = { nombres: '', apellidos: '', email: '', password: '', area_id: '', grupo: '' };
     this.formularioConductor = { telefono: '', tipo: '', licencia_numero: '', licencia_vence: '' };
     this.vistaActual = 'formulario-conductor';
   }
 
   registroPasajero() {
+    this.editandoId = null;
     this.formulario = {
       nombres: '',
       apellidos: '',
@@ -145,7 +179,114 @@ export class Admin {
   }
 
   volverACuentas() {
-    this.vistaActual = 'crear-cuenta';
+    this.vistaActual = this.editandoId ? 'cuentas' : 'crear-cuenta';
+    this.editandoId = null;
+  }
+
+  async editarCuenta(id: string) {
+    try {
+      const cuenta = await this.cuentas.obtener(id);
+
+      if (cuenta.rol === 'RESPONSABLE_AEROLINEA' || cuenta.rol === 'PASAJERO') {
+        await this.cargarAreas();
+      }
+
+      this.llenarFormulario(cuenta);
+    } catch (error) {
+      this.modal.error(ListasTransporte.mensajeError(error, 'No se pudo abrir la cuenta.'));
+    }
+  }
+
+  private llenarFormulario(cuenta: CuentaDetalle) {
+    this.editandoId = cuenta.id;
+    this.formulario = {
+      nombres: cuenta.nombres,
+      apellidos: cuenta.apellidos,
+      email: cuenta.email,
+      password: '',
+      area_id: cuenta.area_id ?? '',
+      grupo: cuenta.grupo ?? ''
+    };
+
+    if (cuenta.rol === 'CONDUCTOR') {
+      this.formularioConductor = {
+        telefono: cuenta.conductor?.telefono ?? '',
+        tipo: cuenta.conductor?.tipo ?? '',
+        licencia_numero: cuenta.conductor?.licencia_numero ?? '',
+        licencia_vence: cuenta.conductor?.licencia_vence ?? ''
+      };
+      this.vistaActual = 'formulario-conductor';
+      return;
+    }
+
+    if (cuenta.rol === 'PASAJERO') {
+      const p = cuenta.pasajero;
+      this.formularioPasajero = {
+        telefono: p?.telefono ?? '',
+        direccion: p?.direccion ?? '',
+        enlace_mapa: p?.enlace_mapa ?? '',
+        coordenadas: p?.latitud != null && p.longitud != null ? `${p.latitud}, ${p.longitud}` : '',
+        referencia: p?.referencia ?? '',
+        cargo: ''
+      };
+      this.vistaActual = 'formulario-pasajero';
+      return;
+    }
+
+    this.tipoUsuario =
+      cuenta.rol === 'RESPONSABLE_AEROLINEA' ? 'AEROLINEA' : cuenta.rol === 'PLANIFICADOR' ? 'AGAPEX' : 'ADMINISTRADORA';
+    this.gruposDisponibles = this.gruposDelArea();
+    this.vistaActual = 'formulario-usuario';
+  }
+
+  async guardarCambios() {
+    if (!this.editandoId || this.guardando()) return;
+
+    const coordenadas = leerCoordenadas(this.formularioPasajero.coordenadas);
+    const esPasajero = this.vistaActual === 'formulario-pasajero';
+
+    if (esPasajero && coordenadas === 'INVALIDAS') {
+      this.modal.error(
+        'Escribe la latitud y la longitud separadas por coma, por ejemplo: -17.783300, -63.182100',
+        'Coordenadas no válidas'
+      );
+      return;
+    }
+
+    const { nombres, apellidos, email, area_id, grupo } = this.formulario;
+    const { telefono, direccion, enlace_mapa, referencia } = this.formularioPasajero;
+    const ubicacion = coordenadas === 'INVALIDAS' ? null : coordenadas;
+
+    const datos = {
+      nombres,
+      apellidos,
+      email,
+      ...(esPasajero || (this.vistaActual === 'formulario-usuario' && this.tipoUsuario === 'AEROLINEA')
+        ? { area_id, grupo }
+        : {}),
+      ...(this.vistaActual === 'formulario-conductor' ? this.formularioConductor : {}),
+      ...(esPasajero
+        ? {
+            telefono,
+            direccion,
+            enlace_mapa,
+            referencia,
+            latitud: ubicacion?.latitud ?? null,
+            longitud: ubicacion?.longitud ?? null
+          }
+        : {})
+    };
+
+    this.guardando.set(true);
+    try {
+      const { mensaje } = await this.cuentas.actualizar(this.editandoId, datos);
+      this.modal.exito(mensaje, 'Cambios guardados');
+      this.volverACuentas();
+    } catch (error) {
+      this.modal.error(ListasTransporte.mensajeError(error, 'No se pudieron guardar los cambios.'), 'No se pudo guardar');
+    } finally {
+      this.guardando.set(false);
+    }
   }
 
 
@@ -176,19 +317,12 @@ export class Admin {
   actualizarGrupos() {
     this.formulario.grupo = '';
 
-    const areaSeleccionada = this.areas.find(
-      area => area.id === this.formulario.area_id
-    );
+    this.gruposDisponibles = this.gruposDelArea();
+  }
 
-    const gruposPorArea: Record<string, string[]> = {
-      'Tráfico': ['A', 'B', 'C'],
-      'Mantenimiento': ['A', 'B', 'C', 'D'],
-      'Administración': ['A'],
-      'Carga': ['A'],
-      'Rampa': ['A']
-    };
-
-    this.gruposDisponibles = areaSeleccionada ? gruposPorArea[areaSeleccionada.nombre] ?? [] : [];
+  private gruposDelArea(): string[] {
+    const area = this.areas.find(a => a.id === this.formulario.area_id);
+    return area ? GRUPOS_POR_AREA[area.nombre] ?? [] : [];
   }
 
   async cargarRoles() {
@@ -297,6 +431,11 @@ export class Admin {
   }
 
   registrarFormulario() {
+    if (this.editandoId) {
+      this.guardarCambios();
+      return;
+    }
+
     if (this.vistaActual === 'formulario-pasajero') {
       this.registrarPasajero();
       return;

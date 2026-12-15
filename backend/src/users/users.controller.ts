@@ -1,15 +1,18 @@
-import {Controller,Get,Post,Body,Headers,Query,ForbiddenException,BadRequestException,} from '@nestjs/common';
+import {Controller,Get,Post,Patch,Body,Param,Headers,Query,ForbiddenException,BadRequestException,ParseUUIDPipe,} from '@nestjs/common';
 import { UsersService } from './users.service';
+import { CuentasService, type EstadoCuenta } from './cuentas.service';
 import { AuthService } from '../auth/auth.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { CreatePassengerDto } from './dto/create-passenger.dto';
 import { CreateConductorDto } from './dto/create-conductor.dto';
+import { UpdateCuentaDto } from './dto/update-cuenta.dto';
 
 @Controller('users')
 export class UsersController {
   constructor(
     private readonly usersService: UsersService,
     private readonly authService: AuthService,
+    private readonly cuentasService: CuentasService,
   ) {}
 
   @Post('pasajeros')
@@ -186,5 +189,56 @@ export class UsersController {
       usuario.area_id,
       usuario.grupo,
     );
+  }
+
+  @Get('cuentas')
+  async getCuentas(@Headers('authorization') authorization: string) {
+    const administradoraId = await this.exigirAdministradora(authorization);
+    const cuentas = await this.cuentasService.listar();
+
+    return cuentas.map(cuenta => ({ ...cuenta, es_propia: cuenta.id === administradoraId }));
+  }
+
+  @Get('cuentas/:id')
+  async getCuenta(
+    @Headers('authorization') authorization: string,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    await this.exigirAdministradora(authorization);
+    return this.cuentasService.obtener(id);
+  }
+
+  @Patch('cuentas/:id')
+  async updateCuenta(
+    @Headers('authorization') authorization: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateCuentaDto,
+  ) {
+    await this.exigirAdministradora(authorization);
+    return this.cuentasService.actualizar(id, dto);
+  }
+
+  @Patch('cuentas/:id/estado')
+  async updateEstadoCuenta(
+    @Headers('authorization') authorization: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body('estado') estado: EstadoCuenta,
+  ) {
+    const administradoraId = await this.exigirAdministradora(authorization);
+    return this.cuentasService.cambiarEstado(id, estado, administradoraId);
+  }
+
+  private async exigirAdministradora(authorization: string): Promise<string> {
+    const usuario = await this.authService.getCurrentUser(authorization);
+
+    const roles = usuario.roles as | { nombre: string } | { nombre: string }[] | null;
+
+    const rol = Array.isArray(roles) ? roles[0]?.nombre : roles?.nombre;
+
+    if (rol !== 'ADMINISTRADORA') {
+      throw new ForbiddenException('No tienes permisos para administrar las cuentas');
+    }
+
+    return usuario.id as string;
   }
 }

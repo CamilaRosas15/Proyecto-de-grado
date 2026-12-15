@@ -1,0 +1,103 @@
+<h1 class="titulo">Cuentas</h1>
+<p class="subtitulo">Busca, corrige o desactiva las cuentas registradas en AGAPEX.</p>
+
+<section class="paso">
+  <div class="filtros">
+    <label class="campo campo--buscar">
+      <span class="campo__label">Buscar</span>
+      <span class="control">
+        <span class="ag-icon control__icono" aria-hidden="true">search</span>
+        <input type="text" placeholder="Nombre o correo" [value]="servicio.filtros().texto" (input)="filtrar('texto', $event)" />
+      </span>
+    </label>
+
+    <label class="campo">
+      <span class="campo__label">Rol</span>
+      <span class="control control--sin-icono">
+        <select (change)="filtrar('rol', $event)">
+          <option value="" [selected]="!servicio.filtros().rol">Todos</option>
+          @for (r of roles; track r.valor) {
+            <option [value]="r.valor" [selected]="servicio.filtros().rol === r.valor">{{ r.nombre }}</option>
+          }
+        </select>
+      </span>
+    </label>
+
+    <label class="campo">
+      <span class="campo__label">Estado</span>
+      <span class="control control--sin-icono">
+        <select (change)="filtrar('estado', $event)">
+          <option value="" [selected]="!servicio.filtros().estado">Todos</option>
+          <option value="ACTIVO" [selected]="servicio.filtros().estado === 'ACTIVO'">Activas</option>
+          <option value="INACTIVO" [selected]="servicio.filtros().estado === 'INACTIVO'">Inactivas</option>
+        </select>
+      </span>
+    </label>
+
+    @if (servicio.filtros().texto || servicio.filtros().rol || servicio.filtros().estado) {
+      <button type="button" class="link-btn limpiar" (click)="limpiarFiltros()">Limpiar filtros</button>
+    }
+  </div>
+
+  @if (cargando()) {
+    <div class="estado">Cargando cuentas...</div>
+  } @else if (error()) {
+    <div class="estado estado--error">
+      {{ error() }}
+      <button type="button" class="link-btn" (click)="cargar()">Reintentar</button>
+    </div>
+  } @else if (filtradas().length === 0) {
+    <div class="estado">No hay cuentas que coincidan con la búsqueda.</div>
+  } @else {
+    <div class="tabla-wrap">
+      <table class="tabla">
+        <thead>
+          <tr>
+            <th>Nombre</th>
+            <th>Rol</th>
+            <th>Estado</th>
+            <th><span class="solo-lector">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (c of visibles(); track c.id) {
+            <tr>
+              <td>
+                <strong>{{ c.nombres }} {{ c.apellidos }}</strong>
+                <small class="correo">{{ c.email || 'Sin correo' }}</small>
+              </td>
+              <td>{{ rolLabel[c.rol] || c.rol }}</td>
+              <td>
+                <span class="badge" [class.badge--enviada]="estaActiva(c)" [class.badge--inactiva]="!estaActiva(c)">
+                  {{ estaActiva(c) ? 'Activa' : 'Inactiva' }}
+                </span>
+              </td>
+              <td class="accion">
+                <button type="button" class="link-btn" (click)="editar.emit(c.id)">Editar</button>
+                @if (c.es_propia) {
+                  <span class="propia">Tu cuenta</span>
+                } @else {
+                  <button
+                    type="button"
+                    class="link-btn"
+                    [class.link-btn--peligro]="estaActiva(c)"
+                    [disabled]="cambiandoId() === c.id"
+                    (click)="cambiarEstado(c)">
+                    {{ cambiandoId() === c.id ? 'Guardando...' : estaActiva(c) ? 'Desactivar' : 'Reactivar' }}
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <p class="conteo">
+      Mostrando {{ visibles().length }} de {{ filtradas().length }} cuentas
+      @if (visibles().length < filtradas().length) {
+        <button type="button" class="link-btn" (click)="verMas()">Ver más</button>
+      }
+    </p>
+  }
+</section>

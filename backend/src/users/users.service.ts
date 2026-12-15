@@ -12,6 +12,14 @@ export function enlaceDesdeCoordenadas(latitud: number, longitud: number): strin
   return `https://www.google.com/maps?q=${latitud},${longitud}`;
 }
 
+const GRUPOS_POR_AREA: Record<string, string[]> = {
+  'Tráfico': ['A', 'B', 'C'],
+  'Mantenimiento': ['A', 'B', 'C', 'D'],
+  'Administración': ['A'],
+  'Carga': ['A'],
+  'Rampa': ['A'],
+};
+
 @Injectable()
 export class UsersService {
   constructor(
@@ -62,45 +70,7 @@ export class UsersService {
     }
    
     if (rol.nombre === 'RESPONSABLE_AEROLINEA') {
-      if (!areaId || !grupo) {
-        throw new BadRequestException(
-          'El área y el grupo son obligatorios para BOA',
-      );
-    }
-
-    const { data: area, error: areaError } = await supabase
-      .from('areas')
-      .select('id, nombre, activa')
-      .eq('id', areaId)
-      .maybeSingle();
-
-    if (areaError) {
-      throw new InternalServerErrorException(
-        'Error al verificar el área',
-      );
-    }
-
-    if (!area || !area.activa) {
-      throw new BadRequestException(
-        'El área no existe o está inactiva',
-      );
-    }
-
-    const gruposPermitidos: Record<string, string[]> = {
-      'Tráfico': ['A', 'B', 'C'],
-      'Mantenimiento': ['A', 'B', 'C', 'D'],
-      'Administración': ['A'],
-      'Carga': ['A'],
-      'Rampa': ['A'],
-    };
-
-    const permitidos = gruposPermitidos[area.nombre];
-
-    if (!permitidos || !permitidos.includes(grupo)) {
-      throw new BadRequestException(
-        `El grupo ${grupo} no es válido para ${area.nombre}`,
-      );
-    }
+      await this.validarGrupoAerolinea(areaId, grupo);
     } else if (areaId || grupo) {
       throw new BadRequestException(
         'Este rol no requiere área ni grupo',
@@ -235,7 +205,72 @@ export class UsersService {
     return data;
   }
 
-  private validarCoordenadas(
+  async buscarAreaActiva(areaId: string): Promise<{ id: string; nombre: string }> {
+    const { data: area, error } = await this.supabaseService.client
+      .from('areas')
+      .select('id, nombre, activa')
+      .eq('id', areaId)
+      .maybeSingle();
+
+    if (error) {
+      throw new InternalServerErrorException('Error al verificar el área');
+    }
+
+    if (!area || !area.activa) {
+      throw new BadRequestException('El área no existe o está inactiva');
+    }
+
+    return area;
+  }
+
+  async validarGrupoAerolinea(areaId?: string, grupo?: string) {
+    if (!areaId || !grupo) {
+      throw new BadRequestException('El área y el grupo son obligatorios para BOA');
+    }
+
+    const area = await this.buscarAreaActiva(areaId);
+
+    if (!GRUPOS_POR_AREA[area.nombre]?.includes(grupo)) {
+      throw new BadRequestException(`El grupo ${grupo} no es válido para ${area.nombre}`);
+    }
+  }
+
+  validarDatosConductor(
+    dto: { telefono?: string; tipo?: string; licencia_numero?: string; licencia_vence?: string },
+    vencimientoActual: string | null = null,
+  ) {
+    const telefono = dto.telefono?.trim();
+    const tipo = dto.tipo?.trim().toUpperCase();
+    const licenciaNumero = dto.licencia_numero?.trim();
+    const licenciaVence = dto.licencia_vence?.trim() || null;
+
+    if (!telefono || !tipo || !licenciaNumero) {
+      throw new BadRequestException(
+        'El teléfono, el tipo de vehículo y el número de licencia son obligatorios'
+      );
+    }
+
+    if (!(TIPOS_VEHICULO as readonly string[]).includes(tipo)) {
+      throw new BadRequestException(
+        'El tipo de vehículo debe ser Móvil, Bus, Vagoneta o Coaster'
+      );
+    }
+
+    if (licenciaVence && licenciaVence !== vencimientoActual) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(licenciaVence) || isNaN(Date.parse(licenciaVence))) {
+        throw new BadRequestException('La fecha de vencimiento de la licencia no es válida');
+      }
+
+      const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/La_Paz' }).format(new Date());
+      if (licenciaVence < hoy) {
+        throw new BadRequestException('La licencia de conducir está vencida');
+      }
+    }
+
+    return { telefono, tipo, licencia_numero: licenciaNumero, licencia_vence: licenciaVence };
+  }
+
+  validarCoordenadas(
     latitud: unknown,
     longitud: unknown
   ): { latitud: number; longitud: number } | null {
@@ -489,33 +524,7 @@ export class UsersService {
   async createConductor(dto: CreateConductorDto) {
     const supabase = this.supabaseService.client;
 
-    const telefono = dto.telefono?.trim();
-    const tipo = dto.tipo?.trim().toUpperCase();
-    const licenciaNumero = dto.licencia_numero?.trim();
-    const licenciaVence = dto.licencia_vence?.trim() || null;
-
-    if (!telefono || !tipo || !licenciaNumero) {
-      throw new BadRequestException(
-        'El teléfono, el tipo de vehículo y el número de licencia son obligatorios'
-      );
-    }
-
-    if (!(TIPOS_VEHICULO as readonly string[]).includes(tipo)) {
-      throw new BadRequestException(
-        'El tipo de vehículo debe ser Móvil, Bus, Vagoneta o Coaster'
-      );
-    }
-
-    if (licenciaVence) {
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(licenciaVence) || isNaN(Date.parse(licenciaVence))) {
-        throw new BadRequestException('La fecha de vencimiento de la licencia no es válida');
-      }
-
-      const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/La_Paz' }).format(new Date());
-      if (licenciaVence < hoy) {
-        throw new BadRequestException('La licencia de conducir está vencida');
-      }
-    }
+    const datosConductor = this.validarDatosConductor(dto);
 
     const { data: rol, error: rolError } = await supabase
       .from('roles')
@@ -541,10 +550,7 @@ export class UsersService {
       .from('conductores')
       .insert({
         usuario_id: usuarioId,
-        tipo,
-        telefono,
-        licencia_numero: licenciaNumero,
-        licencia_vence: licenciaVence,
+        ...datosConductor,
         activo: true,
       })
       .select('id')
