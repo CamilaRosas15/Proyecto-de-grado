@@ -5,11 +5,12 @@ import { firstValueFrom } from 'rxjs';
 import { Auth } from '../../../core/services/auth';
 import { Notificaciones } from '../../../core/services/notificaciones';
 import { AgNotificaciones } from '../ag-notificaciones/ag-notificaciones';
+import { MiPerfil } from '../../../features/perfil/mi-perfil/mi-perfil';
 
 @Component({
   selector: 'app-ag-ui',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive, AgNotificaciones],
+  imports: [RouterLink, RouterLinkActive, AgNotificaciones, MiPerfil],
   templateUrl: './ag-ui.html',
   styleUrl: './ag-ui.scss'
 })
@@ -23,6 +24,7 @@ export class AgUi implements OnInit, OnDestroy {
   @Output() desktopNavClick = new EventEmitter<string>();
 
   onDesktopNavClick(route: string) {
+    this.perfilAbierto.set(false);
     this.desktopNavClick.emit(route);
   }
 
@@ -42,6 +44,7 @@ export class AgUi implements OnInit, OnDestroy {
 
   readonly menuAbierto = signal(false);
   readonly notificacionesAbiertas = signal(false);
+  readonly perfilAbierto = signal(false);
   readonly cerrandoSesion = signal(false);
 
   readonly notificaciones = inject(Notificaciones);
@@ -57,6 +60,16 @@ export class AgUi implements OnInit, OnDestroy {
   alternarMenu(): void {
     this.notificacionesAbiertas.set(false);
     this.menuAbierto.update(abierto => !abierto);
+  }
+
+  abrirPerfil(): void {
+    this.menuAbierto.set(false);
+    this.perfilAbierto.set(true);
+  }
+
+  alAbrirNotificacion(): void {
+    this.notificacionesAbiertas.set(false);
+    this.perfilAbierto.set(false);
   }
 
   alternarNotificaciones(): void {

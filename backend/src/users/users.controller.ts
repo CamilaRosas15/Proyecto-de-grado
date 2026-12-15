@@ -191,6 +191,21 @@ export class UsersController {
     );
   }
 
+  @Get('perfil')
+  async getPerfil(@Headers('authorization') authorization: string) {
+    const usuario = await this.authService.getCurrentUser(authorization);
+    return this.cuentasService.obtenerPerfil(usuario.id as string);
+  }
+
+  @Patch('perfil')
+  async updatePerfil(
+    @Headers('authorization') authorization: string,
+    @Body() dto: UpdateCuentaDto,
+  ) {
+    const usuario = await this.authService.getCurrentUser(authorization);
+    return this.cuentasService.actualizarMiPerfil(usuario.id as string, dto);
+  }
+
   @Get('cuentas')
   async getCuentas(@Headers('authorization') authorization: string) {
     const administradoraId = await this.exigirAdministradora(authorization);

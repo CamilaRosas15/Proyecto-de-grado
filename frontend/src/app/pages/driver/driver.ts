@@ -4,6 +4,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { AgUi } from '../../shared/components/ag-ui/ag-ui';
 import { AgNotificaciones } from '../../shared/components/ag-notificaciones/ag-notificaciones';
+import { MiPerfil } from '../../features/perfil/mi-perfil/mi-perfil';
 
 interface Seccion {
   titulo: string;
@@ -15,7 +16,7 @@ interface Seccion {
 @Component({
   selector: 'app-driver',
   standalone: true,
-  imports: [AgUi, RouterLink, AgNotificaciones],
+  imports: [AgUi, RouterLink, AgNotificaciones, MiPerfil],
   templateUrl: './driver.html',
   styleUrl: './driver.scss'
 })
@@ -26,7 +27,7 @@ export class Driver {
     { label: 'Inicio', icon: 'home', route: '/driver' },
     { label: 'Mis carreras', icon: 'directions_bus', route: '/driver/carreras' },
     { label: 'Recorridos', icon: 'route', route: '/driver/recorridos' },
-    { label: 'Notificaciones', icon: 'notifications', route: '/driver/notificaciones' }
+    { label: 'Perfil', icon: 'person', route: '/driver/perfil' }
   ];
 
   tarjetas = [
@@ -60,6 +61,12 @@ export class Driver {
       icono: 'notifications',
       vacio: 'No tienes notificaciones',
       detalle: 'Te avisaremos cuando tengas asignaciones, cambios o cancelaciones.'
+    },
+    perfil: {
+      titulo: 'Mi perfil',
+      icono: 'person',
+      vacio: '',
+      detalle: ''
     }
   };
 
@@ -69,6 +76,8 @@ export class Driver {
   );
 
   readonly esNotificaciones = computed(() => this.clave() === 'notificaciones');
+
+  readonly esPerfil = computed(() => this.clave() === 'perfil');
 
   readonly seccion = computed(() => {
     const clave = this.clave();

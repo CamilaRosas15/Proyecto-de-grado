@@ -43,6 +43,13 @@ export class Auth {
   });
   }
 
+  async cambiarPassword(email: string, actual: string, nueva: string) {
+    const { error } = await this.signIn(email, actual);
+    if (error) return { error };
+
+    return await this.actualizarPassword(nueva);
+  }
+
   async recuperarPassword(email: string) {
   return await this.supabase.auth.resetPasswordForEmail(email, {
     redirectTo: 'http://localhost:4200/activar-cuenta'

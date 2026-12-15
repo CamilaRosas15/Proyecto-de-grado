@@ -1,0 +1,93 @@
+@if (cargando()) {
+  <div class="estado">Cargando tu perfil...</div>
+} @else if (error()) {
+  <div class="estado estado--error">
+    {{ error() }}
+    <button type="button" class="link-btn" (click)="cargar()">Reintentar</button>
+  </div>
+} @else if (perfil(); as p) {
+  <section class="paso">
+    <h2>Mis datos</h2>
+    <dl class="datos">
+      @for (d of datos(); track d.nombre) {
+        <div>
+          <dt>{{ d.nombre }}</dt>
+          <dd>{{ d.valor || '—' }}</dd>
+        </div>
+      }
+    </dl>
+    <p class="nota">
+      {{ p.rol === 'ADMINISTRADORA'
+        ? 'Para corregir estos datos, edita tu cuenta en la opción Cuentas.'
+        : 'Si alguno de estos datos está mal, pide a la administradora que lo corrija.' }}
+    </p>
+  </section>
+
+  @if (tieneContacto()) {
+    <section class="paso">
+      <h2>Mis datos de contacto</h2>
+      <form class="formulario" [class.formulario--ancho]="esPasajero()" (ngSubmit)="guardarContacto()">
+        <label class="campo">
+          <span class="campo__label">Teléfono</span>
+          <span class="control">
+            <input type="tel" name="telefono" autocomplete="tel" [(ngModel)]="telefono" />
+          </span>
+        </label>
+        @if (esPasajero()) {
+          <label class="campo">
+            <span class="campo__label">Dirección de recojo</span>
+            <span class="control">
+              <input type="text" name="direccion" maxlength="200" [(ngModel)]="direccion" />
+            </span>
+          </label>
+          <label class="campo">
+            <span class="campo__label">Referencia</span>
+            <span class="control">
+              <input type="text" name="referencia" maxlength="200" placeholder="Ej. portón azul, frente a la plaza" [(ngModel)]="referencia" />
+            </span>
+          </label>
+          @defer {
+            <app-elegir-punto [(punto)]="punto" />
+          } @placeholder {
+            <div class="estado">Cargando mapa...</div>
+          } @error {
+            <div class="estado estado--error">No se pudo cargar el mapa. Recarga la página.</div>
+          }
+          <span class="campo__ayuda">Si cambias tu dirección, la Planificadora AGAPEX recibirá un aviso.</span>
+        }
+        <button type="submit" class="guardar" [disabled]="guardandoContacto()">
+          {{ guardandoContacto() ? 'Guardando...' : 'Guardar cambios' }}
+        </button>
+      </form>
+    </section>
+  }
+
+  <section class="paso">
+    <h2>Cambiar contraseña</h2>
+    <form class="formulario" (ngSubmit)="cambiarPassword()">
+      <input class="oculto" type="email" name="usuario" autocomplete="username" [value]="p.email" readonly tabindex="-1" aria-hidden="true" />
+      <label class="campo">
+        <span class="campo__label">Contraseña actual</span>
+        <span class="control">
+          <input type="password" name="actual" autocomplete="current-password" [(ngModel)]="passwordActual" />
+        </span>
+      </label>
+      <label class="campo">
+        <span class="campo__label">Nueva contraseña</span>
+        <span class="control">
+          <input type="password" name="nueva" autocomplete="new-password" [(ngModel)]="passwordNueva" />
+        </span>
+        <span class="campo__ayuda">Mínimo 8 caracteres.</span>
+      </label>
+      <label class="campo">
+        <span class="campo__label">Repite la nueva contraseña</span>
+        <span class="control">
+          <input type="password" name="repetida" autocomplete="new-password" [(ngModel)]="passwordRepetida" />
+        </span>
+      </label>
+      <button type="submit" class="guardar" [disabled]="guardandoPassword()">
+        {{ guardandoPassword() ? 'Cambiando...' : 'Cambiar contraseña' }}
+      </button>
+    </form>
+  </section>
+}

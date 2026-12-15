@@ -62,7 +62,7 @@
 
           @if (notificacionesAbiertas()) {
             <div class="ag-bell__panel" role="dialog" aria-label="Notificaciones">
-              <app-ag-notificaciones variante="panel" (abierta)="notificacionesAbiertas.set(false)" />
+              <app-ag-notificaciones variante="panel" (abierta)="alAbrirNotificacion()" />
             </div>
           }
         </div>
@@ -91,6 +91,14 @@
               <button
                 type="button"
                 role="menuitem"
+                class="ag-user-menu__item ag-user-menu__item--neutro"
+                (click)="abrirPerfil()">
+                <span class="ag-icon" aria-hidden="true">person</span>
+                Mi perfil
+              </button>
+              <button
+                type="button"
+                role="menuitem"
                 class="ag-user-menu__item"
                 [disabled]="cerrandoSesion()"
                 (click)="cerrarSesion()">
@@ -104,7 +112,15 @@
     </header>
 
     <main class="ag-content">
-      <ng-content select="[desktopContent]"></ng-content>
+      @if (perfilAbierto()) {
+        <div class="ag-perfil">
+          <h1>Mi perfil</h1>
+          <app-mi-perfil />
+        </div>
+      }
+      <div [hidden]="perfilAbierto()">
+        <ng-content select="[desktopContent]"></ng-content>
+      </div>
     </main>
 
     </div>

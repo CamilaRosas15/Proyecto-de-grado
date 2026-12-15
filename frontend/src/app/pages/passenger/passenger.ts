@@ -4,6 +4,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { AgUi } from '../../shared/components/ag-ui/ag-ui';
 import { AgNotificaciones } from '../../shared/components/ag-notificaciones/ag-notificaciones';
+import { MiPerfil } from '../../features/perfil/mi-perfil/mi-perfil';
 
 interface Seccion {
   titulo: string;
@@ -15,7 +16,7 @@ interface Seccion {
 @Component({
   selector: 'app-passenger',
   standalone: true,
-  imports: [AgUi, RouterLink, AgNotificaciones],
+  imports: [AgUi, RouterLink, AgNotificaciones, MiPerfil],
   templateUrl: './passenger.html',
   styleUrl: './passenger.scss'
 })
@@ -62,10 +63,10 @@ export class Passenger {
       detalle: 'Te avisaremos sobre tus transportes, cambios y cancelaciones.'
     },
     perfil: {
-      titulo: 'Perfil',
+      titulo: 'Mi perfil',
       icono: 'person',
-      vacio: 'Tu perfil',
-      detalle: 'Pronto podrás ver y actualizar tus datos de contacto y tu dirección de recojo.'
+      vacio: '',
+      detalle: ''
     }
   };
 
@@ -75,6 +76,8 @@ export class Passenger {
   );
 
   readonly esNotificaciones = computed(() => this.clave() === 'notificaciones');
+
+  readonly esPerfil = computed(() => this.clave() === 'perfil');
 
   readonly seccion = computed(() => {
     const clave = this.clave();

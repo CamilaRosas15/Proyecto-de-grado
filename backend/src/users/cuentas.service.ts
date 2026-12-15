@@ -1,9 +1,12 @@
 import {Injectable,BadRequestException,ConflictException,InternalServerErrorException,NotFoundException,} from '@nestjs/common';
 import { SupabaseService } from '../supabase/supabase.service';
+import { NotificacionesService } from '../notificaciones/notificaciones.service';
 import { UsersService, enlaceDesdeCoordenadas } from './users.service';
 import { UpdateCuentaDto } from './dto/update-cuenta.dto';
 
 export type EstadoCuenta = 'ACTIVO' | 'INACTIVO';
+
+const MAXIMO_DIRECCION = 200;
 
 type Relacion<T> = T | T[] | null;
 
@@ -48,6 +51,7 @@ export class CuentasService {
   constructor(
     private readonly supabaseService: SupabaseService,
     private readonly usersService: UsersService,
+    private readonly notificacionesService: NotificacionesService,
   ) {}
 
   async listar() {
@@ -95,6 +99,47 @@ export class CuentasService {
     }
 
     return cuenta;
+  }
+
+  async obtenerPerfil(id: string) {
+    const cuenta = await this.obtener(id);
+    let areaNombre: string | null = null;
+
+    if (cuenta.area_id) {
+      const { data, error } = await this.supabaseService.client
+        .from('areas')
+        .select('nombre')
+        .eq('id', cuenta.area_id)
+        .maybeSingle();
+
+      this.verificar(error, 'No se pudo obtener el área');
+      areaNombre = (data?.nombre as string | undefined) ?? null;
+    }
+
+    return { ...cuenta, area_nombre: areaNombre };
+  }
+
+  async actualizarMiPerfil(id: string, dto: UpdateCuentaDto) {
+    const usuario = await this.buscarUsuario(id);
+    const rol = primero(usuario.roles)?.nombre;
+
+    if (rol !== 'CONDUCTOR' && rol !== 'PASAJERO') {
+      throw new BadRequestException('Tu cuenta no tiene datos de contacto para editar');
+    }
+
+    const telefono = dto.telefono?.trim() ?? '';
+
+    if (!/^\+?\d[\d\s-]{6,18}$/.test(telefono)) {
+      throw new BadRequestException('Escribe un teléfono válido, solo con números');
+    }
+
+    if (rol === 'CONDUCTOR') {
+      await this.guardarConductor(id, { telefono });
+    } else {
+      await this.guardarMiContacto(usuario, telefono, dto);
+    }
+
+    return { mensaje: 'Tus datos de contacto se actualizaron correctamente.' };
   }
 
   async actualizar(id: string, dto: UpdateCuentaDto) {
@@ -286,6 +331,10 @@ export class CuentasService {
 
     const datos = this.usersService.validarDatosConductor(dto, actual.licencia_vence as string | null);
 
+    await this.guardarConductor(usuarioId, datos);
+  }
+
+  private async guardarConductor(usuarioId: string, datos: Record<string, string | null>) {
     const { error } = await this.supabaseService.client
       .from('conductores')
       .update(datos)
@@ -295,7 +344,6 @@ export class CuentasService {
   }
 
   private async actualizarPasajero(usuarioId: string, dto: UpdateCuentaDto) {
-    const supabase = this.supabaseService.client;
     const direccion = dto.direccion?.trim();
     const areaId = dto.area_id?.trim();
 
@@ -310,31 +358,13 @@ export class CuentasService {
     const cambiaArea = anterior?.area_id !== areaId;
     const area = cambiaArea ? await this.usersService.buscarAreaActiva(areaId) : null;
 
-    const ubicacion = {
+    await this.guardarPasajero(pasajero, dto.telefono?.trim() || null, {
       direccion,
       referencia: dto.referencia?.trim() || null,
       latitud: coordenadas?.latitud ?? null,
       longitud: coordenadas?.longitud ?? null,
       enlace_mapa: this.resolverEnlace(dto.enlace_mapa, coordenadas, pasajero.ubicacion),
-    };
-
-    let ubicacionId = pasajero.ubicacion_id;
-
-    if (ubicacionId) {
-      const { error } = await supabase.from('ubicaciones').update(ubicacion).eq('id', ubicacionId);
-      this.verificar(error, 'No se pudo guardar la ubicación');
-    } else {
-      const { data, error } = await supabase.from('ubicaciones').insert(ubicacion).select('id').single();
-      this.verificar(error, 'No se pudo guardar la ubicación');
-      ubicacionId = data!.id as string;
-    }
-
-    const { error } = await supabase
-      .from('pasajeros')
-      .update({ telefono: dto.telefono?.trim() || null, ubicacion_id: ubicacionId })
-      .eq('id', pasajero.id);
-
-    this.verificar(error, 'No se pudieron guardar los datos del pasajero');
+    });
 
     if (cambiaArea || anterior?.grupo !== grupo) {
       await this.cambiarAsignacion(pasajero.id, anterior, {
@@ -342,6 +372,87 @@ export class CuentasService {
         grupo,
         ...(area ? { cargo: area.nombre } : {}),
       });
+    }
+  }
+
+  private async guardarMiContacto(usuario: FilaUsuario, telefono: string, dto: UpdateCuentaDto) {
+    const direccion = dto.direccion?.trim();
+    const referencia = dto.referencia?.trim() || null;
+    const punto = this.usersService.validarCoordenadas(dto.latitud, dto.longitud);
+
+    if (!direccion || direccion.length > MAXIMO_DIRECCION) {
+      throw new BadRequestException(`Escribe tu dirección, con un máximo de ${MAXIMO_DIRECCION} caracteres`);
+    }
+
+    if (!punto) {
+      throw new BadRequestException('Marca en el mapa el punto donde te recogerán');
+    }
+
+    const pasajero = await this.buscarPasajero(usuario.id);
+    const anterior = pasajero.ubicacion;
+    const mismoPunto =
+      anterior?.latitud != null &&
+      anterior.longitud != null &&
+      Number(anterior.latitud) === punto.latitud &&
+      Number(anterior.longitud) === punto.longitud;
+
+    await this.guardarPasajero(pasajero, telefono, {
+      direccion,
+      referencia,
+      ...punto,
+      enlace_mapa:
+        (mismoPunto && anterior.enlace_mapa) || enlaceDesdeCoordenadas(punto.latitud, punto.longitud),
+    });
+
+    if (!mismoPunto || anterior.direccion !== direccion || (anterior.referencia || null) !== referencia) {
+      await this.avisarCambioDireccion(usuario, anterior?.direccion, direccion);
+    }
+  }
+
+  private async guardarPasajero(
+    pasajero: { id: string; ubicacion_id: string | null },
+    telefono: string | null,
+    ubicacion: Ubicacion,
+  ) {
+    const ubicacionId = await this.guardarUbicacion(pasajero.ubicacion_id, ubicacion);
+
+    const { error } = await this.supabaseService.client
+      .from('pasajeros')
+      .update({ telefono, ubicacion_id: ubicacionId })
+      .eq('id', pasajero.id);
+
+    this.verificar(error, 'No se pudieron guardar los datos del pasajero');
+  }
+
+  private async guardarUbicacion(ubicacionId: string | null, ubicacion: Ubicacion): Promise<string> {
+    const tabla = this.supabaseService.client.from('ubicaciones');
+
+    if (ubicacionId) {
+      const { error } = await tabla.update(ubicacion).eq('id', ubicacionId);
+      this.verificar(error, 'No se pudo guardar la ubicación');
+      return ubicacionId;
+    }
+
+    const { data, error } = await tabla.insert(ubicacion).select('id').single();
+    this.verificar(error, 'No se pudo guardar la ubicación');
+    return data!.id as string;
+  }
+
+  private async avisarCambioDireccion(usuario: FilaUsuario, anterior: string | undefined, nueva: string) {
+    const nombre = `${usuario.nombres} ${usuario.apellidos}`.trim();
+    const detalle =
+      anterior && anterior !== nueva
+        ? `Antes: ${anterior}. Ahora: ${nueva}.`
+        : `Actualizó el punto o la referencia de: ${nueva}.`;
+
+    try {
+      await this.notificacionesService.crearParaRol('PLANIFICADOR', {
+        tipo: 'GENERAL',
+        titulo: `Cambio de dirección: ${nombre}`.slice(0, 120),
+        mensaje: `${detalle} Revisa las rutas donde esté incluido este pasajero.`,
+      });
+    } catch (error) {
+      console.error('No se pudo notificar el cambio de dirección:', error);
     }
   }
 

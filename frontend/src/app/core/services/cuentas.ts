@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { Auth } from './auth';
 
 const API_URL = 'http://localhost:3000/users/cuentas';
+const PERFIL_URL = 'http://localhost:3000/users/perfil';
 
 export type EstadoCuenta = 'ACTIVO' | 'INACTIVO';
 
@@ -50,6 +51,21 @@ export interface CuentaDetalle {
   };
 }
 
+export interface Punto {
+  latitud: number;
+  longitud: number;
+}
+
+export interface DatosContacto extends Partial<Punto> {
+  telefono: string;
+  direccion?: string;
+  referencia?: string;
+}
+
+export interface Perfil extends CuentaDetalle {
+  area_nombre: string | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class Cuentas {
   readonly filtros = signal({ texto: '', rol: '', estado: '' });
@@ -79,6 +95,16 @@ export class Cuentas {
     return firstValueFrom(
       this.http.patch<{ mensaje: string }>(`${API_URL}/${id}/estado`, { estado }, { headers }),
     );
+  }
+
+  async miPerfil() {
+    const headers = await this.headers();
+    return firstValueFrom(this.http.get<Perfil>(PERFIL_URL, { headers }));
+  }
+
+  async actualizarMiPerfil(datos: DatosContacto) {
+    const headers = await this.headers();
+    return firstValueFrom(this.http.patch<{ mensaje: string }>(PERFIL_URL, datos, { headers }));
   }
 
   private async headers() {
