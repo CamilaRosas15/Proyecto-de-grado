@@ -1,15 +1,32 @@
 import { Component, signal } from '@angular/core';
 import { AgUi } from '../../shared/components/ag-ui/ag-ui';
 import { FormsModule } from '@angular/forms';
-import { HttpClient } from '@angular/common/http';
-import { firstValueFrom } from 'rxjs';
-import { Auth } from '../../core/services/auth';
 import { Modal } from '../../core/services/modal';
-import { CuentaDetalle, Cuentas } from '../../core/services/cuentas';
+import { CuentaDetalle, Cuentas, RutaRegistro, VEHICULO_LABEL } from '../../core/services/cuentas';
 import { ListasTransporte } from '../../core/services/listas-transporte';
 import { CuentasLista } from '../../features/cuentas/cuentas-lista/cuentas-lista';
 
-type Vista = 'inicio' | 'crear-cuenta' | 'cuentas' | 'formulario-usuario' | 'formulario-pasajero' | 'formulario-conductor';
+type VistaFormulario = 'formulario-usuario' | 'formulario-pasajero' | 'formulario-conductor';
+type Vista = 'inicio' | 'crear-cuenta' | 'cuentas' | VistaFormulario;
+type TipoUsuario = 'AEROLINEA' | 'AGAPEX' | 'ADMINISTRADORA';
+
+const ROL_POR_TIPO: Record<TipoUsuario, string> = {
+  AEROLINEA: 'RESPONSABLE_AEROLINEA',
+  AGAPEX: 'PLANIFICADOR',
+  ADMINISTRADORA: 'ADMINISTRADORA'
+};
+
+const RUTA_REGISTRO: Record<VistaFormulario, RutaRegistro> = {
+  'formulario-usuario': '',
+  'formulario-pasajero': '/pasajeros',
+  'formulario-conductor': '/conductores'
+};
+
+const formularioVacio = () => ({ nombres: '', apellidos: '', email: '', password: '', area_id: '', grupo: '' });
+
+const conductorVacio = () => ({ telefono: '', tipo: '', licencia_numero: '', licencia_vence: '' });
+
+const pasajeroVacio = () => ({ telefono: '', direccion: '', enlace_mapa: '', coordenadas: '', referencia: '' });
 
 const GRUPOS_POR_AREA: Record<string, string[]> = {
   'Tráfico': ['A', 'B', 'C'],
@@ -56,52 +73,34 @@ export class Admin {
     this.vista.set(vista);
   }
 
+  private readonly listaAreas = signal<{ id: string; nombre: string }[]>([]);
+
+  get areas() {
+    return this.listaAreas();
+  }
+
+  set areas(areas: { id: string; nombre: string }[]) {
+    this.listaAreas.set(areas);
+  }
+
   readonly guardando = signal(false);
   editandoId: string | null = null;
 
-  tipoUsuario: 'AEROLINEA' | 'AGAPEX' | 'ADMINISTRADORA' | null = null;
+  tipoUsuario: TipoUsuario | null = null;
 
-  formulario = {
-    nombres: '',
-    apellidos: '',
-    email: '',
-    password: '',
-    area_id: '',
-    grupo: ''
-  };
-  areas: { id: string; nombre: string }[] = [];
+  formulario = formularioVacio();
+  formularioConductor = conductorVacio();
+  formularioPasajero = pasajeroVacio();
+
   gruposDisponibles: string[] = [];
   roles: { id: string; nombre: string }[] = [];
   
-  readonly tiposVehiculo = [
-    { valor: 'MOVIL', nombre: 'Móvil' },
-    { valor: 'BUS', nombre: 'Bus' },
-    { valor: 'VAGONETA', nombre: 'Vagoneta' },
-    { valor: 'COASTER', nombre: 'Coaster' }
-  ];
-
-  formularioConductor = {
-    telefono: '',
-    tipo: '',
-    licencia_numero: '',
-    licencia_vence: ''
-  };
-
-  formularioPasajero = {
-    telefono: '',
-    direccion: '',
-    enlace_mapa: '',
-    coordenadas: '',
-    referencia: '',
-    cargo: ''
-  };
-
+  readonly tiposVehiculo = Object.entries(VEHICULO_LABEL).map(([valor, nombre]) => ({ valor, nombre }));
 
   constructor(
-    private readonly http: HttpClient,
-    private readonly auth: Auth,
     private readonly modal: Modal,
-    private readonly cuentas: Cuentas
+    private readonly cuentas: Cuentas,
+    private readonly listas: ListasTransporte
   ) {}
 
   desktopNavItems = [
@@ -129,13 +128,9 @@ export class Admin {
     }
   }
 
-  abrirFormulario(tipo: 'AEROLINEA' | 'AGAPEX' | 'ADMINISTRADORA') {
-    this.editandoId = null;
+  abrirFormulario(tipo: TipoUsuario) {
     this.tipoUsuario = tipo;
-
-    this.formulario = { nombres: '', apellidos: '', email: '', password: '', area_id: '', grupo: '' };
-
-    this.vistaActual = 'formulario-usuario';
+    this.abrirRegistro('formulario-usuario');
     this.cargarRoles();
 
     if (tipo === 'AEROLINEA') {
@@ -144,38 +139,25 @@ export class Admin {
   }
 
   registroConductor() {
-    this.editandoId = null;
-    this.formulario = { nombres: '', apellidos: '', email: '', password: '', area_id: '', grupo: '' };
-    this.formularioConductor = { telefono: '', tipo: '', licencia_numero: '', licencia_vence: '' };
-    this.vistaActual = 'formulario-conductor';
+    this.abrirRegistro('formulario-conductor');
   }
 
   registroPasajero() {
-    this.editandoId = null;
-    this.formulario = {
-      nombres: '',
-      apellidos: '',
-      email: '',
-      password: '',
-      area_id: '',
-      grupo: ''
-    };
-
-    this.formularioPasajero = {
-      telefono: '',
-      direccion: '',
-      enlace_mapa: '',
-      coordenadas: '',
-      referencia: '',
-      cargo: ''
-    };
-
-    this.areas = [];
-    this.gruposDisponibles = [];
-
-    this.vistaActual = 'formulario-pasajero';
-
+    this.abrirRegistro('formulario-pasajero');
     this.cargarAreas();
+  }
+
+  private abrirRegistro(vista: VistaFormulario) {
+    this.editandoId = null;
+    this.limpiarFormularios();
+    this.vistaActual = vista;
+  }
+
+  private limpiarFormularios() {
+    this.formulario = formularioVacio();
+    this.formularioConductor = conductorVacio();
+    this.formularioPasajero = pasajeroVacio();
+    this.gruposDisponibles = [];
   }
 
   volverACuentas() {
@@ -226,8 +208,7 @@ export class Admin {
         direccion: p?.direccion ?? '',
         enlace_mapa: p?.enlace_mapa ?? '',
         coordenadas: p?.latitud != null && p.longitud != null ? `${p.latitud}, ${p.longitud}` : '',
-        referencia: p?.referencia ?? '',
-        cargo: ''
+        referencia: p?.referencia ?? ''
       };
       this.vistaActual = 'formulario-pasajero';
       return;
@@ -239,76 +220,91 @@ export class Admin {
     this.vistaActual = 'formulario-usuario';
   }
 
-  async guardarCambios() {
-    if (!this.editandoId || this.guardando()) return;
+  async guardarFormulario() {
+    if (this.guardando()) return;
 
-    const coordenadas = leerCoordenadas(this.formularioPasajero.coordenadas);
-    const esPasajero = this.vistaActual === 'formulario-pasajero';
-
-    if (esPasajero && coordenadas === 'INVALIDAS') {
-      this.modal.error(
-        'Escribe la latitud y la longitud separadas por coma, por ejemplo: -17.783300, -63.182100',
-        'Coordenadas no válidas'
-      );
-      return;
-    }
-
-    const { nombres, apellidos, email, area_id, grupo } = this.formulario;
-    const { telefono, direccion, enlace_mapa, referencia } = this.formularioPasajero;
-    const ubicacion = coordenadas === 'INVALIDAS' ? null : coordenadas;
-
-    const datos = {
-      nombres,
-      apellidos,
-      email,
-      ...(esPasajero || (this.vistaActual === 'formulario-usuario' && this.tipoUsuario === 'AEROLINEA')
-        ? { area_id, grupo }
-        : {}),
-      ...(this.vistaActual === 'formulario-conductor' ? this.formularioConductor : {}),
-      ...(esPasajero
-        ? {
-            telefono,
-            direccion,
-            enlace_mapa,
-            referencia,
-            latitud: ubicacion?.latitud ?? null,
-            longitud: ubicacion?.longitud ?? null
-          }
-        : {})
-    };
+    const datos = this.editandoId ? this.leerFormulario() : this.leerRegistro();
+    if (!datos) return;
 
     this.guardando.set(true);
     try {
-      const { mensaje } = await this.cuentas.actualizar(this.editandoId, datos);
-      this.modal.exito(mensaje, 'Cambios guardados');
+      const { mensaje } = this.editandoId
+        ? await this.cuentas.actualizar(this.editandoId, datos)
+        : await this.cuentas.registrar(RUTA_REGISTRO[this.vistaActual as VistaFormulario], datos);
+
+      this.modal.exito(mensaje, this.editandoId ? 'Cambios guardados' : 'Cuenta creada');
+      this.limpiarFormularios();
       this.volverACuentas();
     } catch (error) {
-      this.modal.error(ListasTransporte.mensajeError(error, 'No se pudieron guardar los cambios.'), 'No se pudo guardar');
+      this.modal.error(
+        ListasTransporte.mensajeError(error, 'No se pudieron guardar los datos de la cuenta.'),
+        this.editandoId ? 'No se pudo guardar' : 'No se pudo registrar'
+      );
     } finally {
       this.guardando.set(false);
     }
   }
 
+  private leerRegistro(): object | null {
+    const datos = this.leerFormulario();
+    if (!datos) return null;
+
+    const password = this.formulario.password;
+
+    if (this.vistaActual === 'formulario-pasajero') {
+      return { ...datos, password, cargo: this.areaSeleccionada()?.nombre ?? '' };
+    }
+
+    if (this.vistaActual === 'formulario-conductor') {
+      return { ...datos, password };
+    }
+
+    const rol = this.roles.find(r => this.tipoUsuario && r.nombre === ROL_POR_TIPO[this.tipoUsuario]);
+
+    if (!rol) {
+      this.modal.error('No se encontró el rol correspondiente.');
+      return null;
+    }
+
+    return { ...datos, password, rol_id: rol.id };
+  }
+
+  private leerFormulario(): object | null {
+    const { nombres, apellidos, email, area_id, grupo } = this.formulario;
+    const datos = { nombres, apellidos, email };
+
+    if (this.vistaActual === 'formulario-conductor') {
+      return { ...datos, ...this.formularioConductor };
+    }
+
+    if (this.vistaActual === 'formulario-usuario') {
+      return this.tipoUsuario === 'AEROLINEA' ? { ...datos, area_id, grupo } : datos;
+    }
+
+    const { coordenadas, ...pasajero } = this.formularioPasajero;
+    const punto = leerCoordenadas(coordenadas);
+
+    if (punto === 'INVALIDAS') {
+      this.modal.error(
+        'Escribe la latitud y la longitud separadas por coma, por ejemplo: -17.783300, -63.182100',
+        'Coordenadas no válidas'
+      );
+      return null;
+    }
+
+    return {
+      ...datos,
+      ...pasajero,
+      area_id,
+      grupo,
+      latitud: punto?.latitud ?? null,
+      longitud: punto?.longitud ?? null
+    };
+  }
 
   async cargarAreas() {
     try {
-      const { data, error } = await this.auth.getSession();
-
-      if (error || !data.session) {
-        console.error('No hay una sesión activa');
-        return;
-      }
-
-      this.areas = await firstValueFrom(
-        this.http.get<{ id: string; nombre: string }[]>(
-          'http://localhost:3000/users/areas',
-          {
-            headers: {
-              Authorization: `Bearer ${data.session.access_token}`
-            }
-          }
-        )
-      );
+      this.areas = await this.listas.getAreas();
     } catch (error) {
       console.error('Error al cargar las áreas:', error);
     }
@@ -321,269 +317,19 @@ export class Admin {
   }
 
   private gruposDelArea(): string[] {
-    const area = this.areas.find(a => a.id === this.formulario.area_id);
+    const area = this.areaSeleccionada();
     return area ? GRUPOS_POR_AREA[area.nombre] ?? [] : [];
+  }
+
+  private areaSeleccionada() {
+    return this.areas.find(a => a.id === this.formulario.area_id);
   }
 
   async cargarRoles() {
     try {
-      const { data, error } = await this.auth.getSession();
-
-      if (error || !data.session) {
-        console.error('No hay una sesión activa');
-        return;
-      }
-
-      this.roles = await firstValueFrom(
-        this.http.get<{ id: string; nombre: string }[]>(
-          'http://localhost:3000/users/roles',
-          {
-            headers: {
-              Authorization: `Bearer ${data.session.access_token}`
-            }
-          }
-        )
-      );
-
+      this.roles = await this.cuentas.roles();
     } catch (error) {
       console.error('Error al cargar los roles:', error);
-    }
-  }
-
-  async registrarUsuario() {
-    try {
-      if (!this.tipoUsuario) {
-        return;
-      }
-
-      const rolPorTipo = {
-        AEROLINEA: 'RESPONSABLE_AEROLINEA',
-        AGAPEX: 'PLANIFICADOR',
-        ADMINISTRADORA: 'ADMINISTRADORA'
-      };
-      const nombreRol = rolPorTipo[this.tipoUsuario];
-      const rol = this.roles.find(r => r.nombre === nombreRol);
-
-      if (!rol) {
-        this.modal.error('No se encontró el rol correspondiente.');
-        return;
-      }
-
-      const { data, error } = await this.auth.getSession();
-
-      if (error || !data.session) {
-        this.modal.error('Tu sesión terminó. Vuelve a iniciar sesión.', 'Sesión no válida');
-        return;
-      }
-
-      const datosUsuario = {
-        nombres: this.formulario.nombres.trim(),
-        apellidos: this.formulario.apellidos.trim(),
-        email: this.formulario.email.trim(),
-        password: this.formulario.password,
-        rol_id: rol.id,
-        ...(this.tipoUsuario === 'AEROLINEA'
-          ? {
-              area_id: this.formulario.area_id,
-              grupo: this.formulario.grupo
-            }
-          : {})
-      };
-
-      const respuesta = await firstValueFrom(
-        this.http.post<{ mensaje?: string }>(
-          'http://localhost:3000/users',
-          datosUsuario,
-          {
-            headers: {
-              Authorization: `Bearer ${data.session.access_token}`
-            }
-          }
-        )
-      );
-
-      this.modal.exito(respuesta.mensaje ?? 'Usuario registrado correctamente.', 'Cuenta creada');
-
-      this.formulario = {
-        nombres: '',
-        apellidos: '',
-        email: '',
-        password: '',
-        area_id: '',
-        grupo: ''
-      };
-
-      this.volverACuentas();
-
-    } catch (error: any) {
-      console.error('Error al registrar usuario:', error);
-
-      const mensaje = error?.error?.message;
-      this.modal.error(
-        Array.isArray(mensaje)
-          ? mensaje.join(', ')
-          : typeof mensaje === 'string'
-            ? mensaje
-            : 'No se pudo registrar el usuario.',
-        'No se pudo registrar'
-      );
-    }
-  }
-
-  registrarFormulario() {
-    if (this.editandoId) {
-      this.guardarCambios();
-      return;
-    }
-
-    if (this.vistaActual === 'formulario-pasajero') {
-      this.registrarPasajero();
-      return;
-    }
-
-    if (this.vistaActual === 'formulario-conductor') {
-      this.registrarConductor();
-      return;
-    }
-
-    this.registrarUsuario();
-  }
-
-
-  async registrarPasajero() {
-    const coordenadas = leerCoordenadas(this.formularioPasajero.coordenadas);
-    if (coordenadas === 'INVALIDAS') {
-      this.modal.error(
-        'Escribe la latitud y la longitud separadas por coma, por ejemplo: -17.783300, -63.182100',
-        'Coordenadas no válidas'
-      );
-      return;
-    }
-
-    try {
-      const { data, error } = await this.auth.getSession();
-
-      if (error || !data.session) {
-        this.modal.error('Tu sesión terminó. Vuelve a iniciar sesión.', 'Sesión no válida');
-        return;
-      }
-
-      const datosPasajero = {
-        nombres: this.formulario.nombres.trim(),
-        apellidos: this.formulario.apellidos.trim(),
-        email: this.formulario.email.trim(),
-        password: this.formulario.password,
-
-        telefono: this.formularioPasajero.telefono.trim(),
-        direccion: this.formularioPasajero.direccion.trim(),
-        enlace_mapa: this.formularioPasajero.enlace_mapa.trim(),
-        latitud: coordenadas?.latitud ?? null,
-        longitud: coordenadas?.longitud ?? null,
-        referencia: this.formularioPasajero.referencia.trim(),
-
-        area_id: this.formulario.area_id,
-        grupo: this.formulario.grupo,
-        cargo: this.areas.find( area => area.id === this.formulario.area_id )?.nombre ?? ''
-      };
-
-      const respuesta = await firstValueFrom(
-        this.http.post<{ mensaje?: string }>(
-          'http://localhost:3000/users/pasajeros',
-          datosPasajero,
-          {
-            headers: {
-              Authorization: `Bearer ${data.session.access_token}`
-            }
-          }
-        )
-      );
-
-      this.modal.exito(respuesta.mensaje ?? 'Pasajero registrado correctamente.', 'Pasajero registrado');
-
-      this.formulario = {
-        nombres: '',
-        apellidos: '',
-        email: '',
-        password: '',
-        area_id: '',
-        grupo: ''
-      };
-
-      this.formularioPasajero = {
-        telefono: '',
-        direccion: '',
-        enlace_mapa: '',
-        coordenadas: '',
-        referencia: '',
-        cargo: ''
-      };
-
-      this.volverACuentas();
-
-    } catch (error: any) {
-      console.error('Error al registrar pasajero:', error);
-
-      const mensaje = error?.error?.message;
-
-      this.modal.error(
-        Array.isArray(mensaje)
-          ? mensaje.join(', ')
-          : typeof mensaje === 'string'
-            ? mensaje
-            : 'No se pudo registrar el pasajero.',
-        'No se pudo registrar'
-      );
-    }
-  }
-
-  async registrarConductor() {
-    try {
-      const { data, error } = await this.auth.getSession();
-
-      if (error || !data.session) {
-        this.modal.error('Tu sesión terminó. Vuelve a iniciar sesión.', 'Sesión no válida');
-        return;
-      }
-
-      const datosConductor = {
-        nombres: this.formulario.nombres.trim(),
-        apellidos: this.formulario.apellidos.trim(),
-        email: this.formulario.email.trim(),
-        password: this.formulario.password,
-        telefono: this.formularioConductor.telefono.trim(),
-        tipo: this.formularioConductor.tipo,
-        licencia_numero: this.formularioConductor.licencia_numero.trim(),
-        licencia_vence: this.formularioConductor.licencia_vence || undefined
-      };
-
-      const respuesta = await firstValueFrom(
-        this.http.post<{ mensaje?: string }>(
-          'http://localhost:3000/users/conductores',
-          datosConductor,
-          {
-            headers: {
-              Authorization: `Bearer ${data.session.access_token}`
-            }
-          }
-        )
-      );
-
-      this.modal.exito(respuesta.mensaje ?? 'Conductor registrado correctamente.', 'Conductor registrado');
-      this.volverACuentas();
-
-    } catch (error: any) {
-      console.error('Error al registrar conductor:', error);
-
-      const mensaje = error?.error?.message;
-
-      this.modal.error(
-        Array.isArray(mensaje)
-          ? mensaje.join(', ')
-          : typeof mensaje === 'string'
-            ? mensaje
-            : 'No se pudo registrar el conductor.',
-        'No se pudo registrar'
-      );
     }
   }
 }

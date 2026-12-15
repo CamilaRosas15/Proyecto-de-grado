@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import * as L from 'leaflet';
+import { VEHICULO_LABEL } from '../../../core/services/cuentas';
 import {
   EstrategiaRutaInfo,
   GrupoRuta,
@@ -24,13 +25,6 @@ const COLORES = ['#2563eb', '#dc2626', '#16a34a', '#d97706', '#7c3aed', '#0891b2
 const NOMBRE_ESTRATEGIA: Record<string, string> = {
   BARRIDO_POR_DIRECCION: 'Barrido por dirección',
   VECINO_MAS_CERCANO: 'Vecino más cercano',
-};
-
-const NOMBRE_VEHICULO: Record<string, string> = {
-  MOVIL: 'Móvil',
-  VAGONETA: 'Vagoneta',
-  BUS: 'Bus',
-  COASTER: 'Coaster',
 };
 
 @Component({
@@ -55,7 +49,7 @@ export class MapaRuta implements OnInit, OnDestroy {
 
   readonly color = (i: number) => COLORES[i % COLORES.length];
   readonly nombreEstrategia = (n: string) => NOMBRE_ESTRATEGIA[n] ?? n;
-  readonly nombreVehiculo = (v: string) => NOMBRE_VEHICULO[v] ?? v;
+  readonly nombreVehiculo = (v: string) => VEHICULO_LABEL[v] ?? v;
 
   private mapa: L.Map | null = null;
   private capa: L.LayerGroup | null = null;

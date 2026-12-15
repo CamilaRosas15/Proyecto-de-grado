@@ -1,7 +1,7 @@
 import {Injectable,BadRequestException,ConflictException,InternalServerErrorException,NotFoundException,} from '@nestjs/common';
 import { SupabaseService } from '../supabase/supabase.service';
 import { NotificacionesService } from '../notificaciones/notificaciones.service';
-import { UsersService, enlaceDesdeCoordenadas } from './users.service';
+import { UsersService, enlaceDesdeCoordenadas, fechaBolivia } from './users.service';
 import { UpdateCuentaDto } from './dto/update-cuenta.dto';
 
 export type EstadoCuenta = 'ACTIVO' | 'INACTIVO';
@@ -39,11 +39,6 @@ interface Asignacion {
 
 function primero<T>(valor: Relacion<T>): T | null {
   return Array.isArray(valor) ? (valor[0] ?? null) : valor;
-}
-
-function fechaBolivia(diasAtras = 0): string {
-  const fecha = new Date(Date.now() - diasAtras * 24 * 60 * 60 * 1000);
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/La_Paz' }).format(fecha);
 }
 
 @Injectable()

@@ -20,17 +20,11 @@ export class UsersController {
     @Headers('authorization') authorization: string,
     @Body() createPassengerDto: CreatePassengerDto,
   ) {
-    const usuario = await this.authService.getCurrentUser(authorization);
-
-    const roles = usuario.roles as | { nombre: string } | { nombre: string }[] | null;
-
-    const rol = Array.isArray(roles) ? roles[0]?.nombre : roles?.nombre;
-
-    if (rol !== 'ADMINISTRADORA') {
-      throw new ForbiddenException(
-        'No tienes permisos para registrar pasajeros',
-      );
-    }
+    await this.authService.exigirRol(
+      authorization,
+      ['ADMINISTRADORA'],
+      'No tienes permisos para registrar pasajeros',
+    );
 
     return this.usersService.createPassenger(createPassengerDto);
   }
@@ -40,17 +34,11 @@ export class UsersController {
     @Headers('authorization') authorization: string,
     @Body() createConductorDto: CreateConductorDto,
   ) {
-    const usuario = await this.authService.getCurrentUser(authorization);
-
-    const roles = usuario.roles as | { nombre: string } | { nombre: string }[] | null;
-
-    const rol = Array.isArray(roles) ? roles[0]?.nombre : roles?.nombre;
-
-    if (rol !== 'ADMINISTRADORA') {
-      throw new ForbiddenException(
-        'No tienes permisos para registrar conductores',
-      );
-    }
+    await this.authService.exigirRol(
+      authorization,
+      ['ADMINISTRADORA'],
+      'No tienes permisos para registrar conductores',
+    );
 
     return this.usersService.createConductor(createConductorDto);
   }
@@ -60,17 +48,11 @@ export class UsersController {
     @Headers('authorization') authorization: string,
     @Body() createUserDto: CreateUserDto,
   ) {
-    const usuario = await this.authService.getCurrentUser(authorization);
-
-    const roles = usuario.roles as | { nombre: string } | { nombre: string }[] | null;
-
-    const rol = Array.isArray(roles) ? roles[0]?.nombre : roles?.nombre;
-
-    if (rol !== 'ADMINISTRADORA') {
-      throw new ForbiddenException(
-        'No tienes permisos para crear usuarios',
-      );
-    }
+    await this.authService.exigirRol(
+      authorization,
+      ['ADMINISTRADORA'],
+      'No tienes permisos para crear usuarios',
+    );
 
     return this.usersService.createUser(createUserDto);
   }
@@ -79,17 +61,11 @@ export class UsersController {
   async getAreas(
     @Headers('authorization') authorization: string,
   ) {
-    const usuario = await this.authService.getCurrentUser(authorization);
-
-    const roles = usuario.roles as | { nombre: string } | { nombre: string }[] | null;
-
-    const rol = Array.isArray(roles) ? roles[0]?.nombre : roles?.nombre;
-
-    if (rol !== 'ADMINISTRADORA' && rol !== 'RESPONSABLE_AEROLINEA') {
-      throw new ForbiddenException(
-        'No tienes permisos para consultar las áreas',
-      );
-    }
+    await this.authService.exigirRol(
+      authorization,
+      ['ADMINISTRADORA', 'RESPONSABLE_AEROLINEA'],
+      'No tienes permisos para consultar las áreas',
+    );
 
     return this.usersService.getAreas();
   }
@@ -99,17 +75,11 @@ export class UsersController {
     @Headers('authorization') authorization: string,
     @Query('areaId') areaId?: string,
   ) {
-    const usuario = await this.authService.getCurrentUser(authorization);
-
-    const roles = usuario.roles as | { nombre: string } | { nombre: string }[] | null;
-
-    const rol = Array.isArray(roles) ? roles[0]?.nombre : roles?.nombre;
-
-    if (rol !== 'RESPONSABLE_AEROLINEA') {
-      throw new ForbiddenException(
-        'No tienes permisos para consultar los grupos',
-      );
-    }
+    await this.authService.exigirRol(
+      authorization,
+      ['RESPONSABLE_AEROLINEA'],
+      'No tienes permisos para consultar los grupos',
+    );
 
     if (!areaId?.trim()) {
       throw new BadRequestException('El área es obligatoria');
@@ -124,17 +94,11 @@ export class UsersController {
     @Query('areaId') areaId?: string,
     @Query('grupo') grupo?: string,
   ) {
-    const usuario = await this.authService.getCurrentUser(authorization);
-
-    const roles = usuario.roles as | { nombre: string } | { nombre: string }[] | null;
-
-    const rol = Array.isArray(roles) ? roles[0]?.nombre : roles?.nombre;
-
-    if (rol !== 'RESPONSABLE_AEROLINEA') {
-      throw new ForbiddenException(
-        'No tienes permisos para consultar estos pasajeros',
-      );
-    }
+    await this.authService.exigirRol(
+      authorization,
+      ['RESPONSABLE_AEROLINEA'],
+      'No tienes permisos para consultar estos pasajeros',
+    );
 
     if (!areaId?.trim() || !grupo?.trim()) {
       throw new BadRequestException('El área y el grupo son obligatorios');
@@ -150,15 +114,11 @@ export class UsersController {
   async getRoles(
     @Headers('authorization') authorization: string,
   ) {
-    const usuario = await this.authService.getCurrentUser(authorization);
-    const roles = usuario.roles as | { nombre: string } | { nombre: string }[] | null;
-    const rol = Array.isArray(roles) ? roles[0]?.nombre : roles?.nombre;
-
-    if (rol !== 'ADMINISTRADORA') {
-      throw new ForbiddenException(
-        'No tienes permisos para consultar los roles',
-      );
-    }
+    await this.authService.exigirRol(
+      authorization,
+      ['ADMINISTRADORA'],
+      'No tienes permisos para consultar los roles',
+    );
 
     return this.usersService.getRoles();
   }
@@ -167,17 +127,11 @@ export class UsersController {
   async getPasajerosMiGrupo(
     @Headers('authorization') authorization: string,
   ) {
-    const usuario = await this.authService.getCurrentUser(authorization);
-
-    const roles = usuario.roles as | { nombre: string } | { nombre: string }[] | null;
-
-    const rol = Array.isArray(roles) ? roles[0]?.nombre : roles?.nombre;
-
-    if (rol !== 'RESPONSABLE_AEROLINEA') {
-      throw new ForbiddenException(
-        'No tienes permisos para consultar estos pasajeros',
-      );
-    }
+    const usuario = await this.authService.exigirRol(
+      authorization,
+      ['RESPONSABLE_AEROLINEA'],
+      'No tienes permisos para consultar estos pasajeros',
+    );
 
     if (!usuario.area_id || !usuario.grupo) {
       throw new ForbiddenException(
@@ -244,16 +198,12 @@ export class UsersController {
   }
 
   private async exigirAdministradora(authorization: string): Promise<string> {
-    const usuario = await this.authService.getCurrentUser(authorization);
+    const usuario = await this.authService.exigirRol(
+      authorization,
+      ['ADMINISTRADORA'],
+      'No tienes permisos para administrar las cuentas',
+    );
 
-    const roles = usuario.roles as | { nombre: string } | { nombre: string }[] | null;
-
-    const rol = Array.isArray(roles) ? roles[0]?.nombre : roles?.nombre;
-
-    if (rol !== 'ADMINISTRADORA') {
-      throw new ForbiddenException('No tienes permisos para administrar las cuentas');
-    }
-
-    return usuario.id as string;
+    return usuario.id;
   }
 }

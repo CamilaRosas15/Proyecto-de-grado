@@ -1,9 +1,7 @@
-import { HttpClient } from '@angular/common/http';
-
 import { Admin } from './admin';
-import { Auth } from '../../core/services/auth';
 import { Modal } from '../../core/services/modal';
 import { CuentaDetalle, Cuentas } from '../../core/services/cuentas';
+import { ListasTransporte } from '../../core/services/listas-transporte';
 
 describe('Admin (unitarias)', () => {
   let admin: Admin;
@@ -13,14 +11,13 @@ describe('Admin (unitarias)', () => {
   let modal: jasmine.SpyObj<Modal>;
 
   beforeEach(() => {
-    const http = jasmine.createSpyObj<HttpClient>('HttpClient', ['get', 'post']);
-    const auth = jasmine.createSpyObj<Auth>('Auth', ['getSession']);
+    const listas = jasmine.createSpyObj<ListasTransporte>('ListasTransporte', ['getAreas']);
 
     modal = jasmine.createSpyObj<Modal>('Modal', ['exito', 'error']);
 
-    cuentas = jasmine.createSpyObj<Cuentas>('Cuentas', ['obtener', 'actualizar']);
+    cuentas = jasmine.createSpyObj<Cuentas>('Cuentas', ['obtener', 'actualizar', 'registrar', 'roles']);
 
-    admin = new Admin(http, auth, modal, cuentas);
+    admin = new Admin(modal, cuentas, listas);
     cargarRoles = spyOn(admin, 'cargarRoles').and.resolveTo();
     cargarAreas = spyOn(admin, 'cargarAreas').and.resolveTo();
   });
@@ -133,7 +130,7 @@ describe('Admin (unitarias)', () => {
     await admin.editarCuenta('u1');
     admin.formularioConductor.licencia_vence = '2030-05-10';
 
-    await admin.guardarCambios();
+    await admin.guardarFormulario();
 
     const [id, datos] = cuentas.actualizar.calls.mostRecent().args;
     expect(id).toBe('u1');
@@ -147,7 +144,7 @@ describe('Admin (unitarias)', () => {
     cuentas.actualizar.and.rejectWith(new Error('fallo'));
     await admin.editarCuenta('u1');
 
-    await admin.guardarCambios();
+    await admin.guardarFormulario();
 
     expect(modal.error).toHaveBeenCalled();
     expect(admin.vistaActual).toBe('formulario-conductor');
@@ -167,7 +164,7 @@ describe('Admin (unitarias)', () => {
     expect(admin.formularioPasajero.coordenadas).toBe('-17.78, -63.18');
 
     admin.formularioPasajero.coordenadas = 'texto';
-    await admin.guardarCambios();
+    await admin.guardarFormulario();
 
     expect(cuentas.actualizar).not.toHaveBeenCalled();
     expect(modal.error).toHaveBeenCalled();
@@ -182,5 +179,63 @@ describe('Admin (unitarias)', () => {
     expect(admin.editandoId).toBeNull();
     expect(admin.formulario.nombres).toBe('');
     expect(admin.formularioConductor.telefono).toBe('');
+  });
+
+  it('16. registrar un pasajero envía sus datos, la contraseña y el nombre del área como cargo', async () => {
+    cuentas.registrar.and.resolveTo({ mensaje: 'ok' });
+    admin.registroPasajero();
+    admin.areas = [{ id: 'a1', nombre: 'Rampa' }];
+    Object.assign(admin.formulario, { nombres: 'Ana', password: '12345678', area_id: 'a1', grupo: 'A' });
+    Object.assign(admin.formularioPasajero, { direccion: 'Av. 1', coordenadas: '-17.78, -63.18' });
+
+    await admin.guardarFormulario();
+
+    const [ruta, datos] = cuentas.registrar.calls.mostRecent().args;
+    expect(ruta).toBe('/pasajeros');
+    expect(datos).toEqual(
+      jasmine.objectContaining({ nombres: 'Ana', password: '12345678', cargo: 'Rampa', latitud: -17.78, longitud: -63.18 })
+    );
+    expect(admin.vistaActual).toBe('crear-cuenta');
+    expect(admin.formulario.password).toBe('');
+  });
+
+  it('17. registrar un conductor envía su licencia', async () => {
+    cuentas.registrar.and.resolveTo({ mensaje: 'ok' });
+    admin.registroConductor();
+    Object.assign(admin.formularioConductor, { tipo: 'BUS', licencia_numero: 'L-1' });
+
+    await admin.guardarFormulario();
+
+    expect(cuentas.registrar).toHaveBeenCalledOnceWith(
+      '/conductores',
+      jasmine.objectContaining({ tipo: 'BUS', licencia_numero: 'L-1' })
+    );
+  });
+
+  it('18. registrar una planificadora envía el rol y solo BOA envía área y grupo', async () => {
+    cuentas.registrar.and.resolveTo({ mensaje: 'ok' });
+    admin.roles = [{ id: 'r1', nombre: 'PLANIFICADOR' }, { id: 'r2', nombre: 'RESPONSABLE_AEROLINEA' }];
+
+    admin.abrirFormulario('AGAPEX');
+    await admin.guardarFormulario();
+    admin.abrirFormulario('AEROLINEA');
+    Object.assign(admin.formulario, { area_id: 'a1', grupo: 'B' });
+    await admin.guardarFormulario();
+
+    const [agapex, boa] = cuentas.registrar.calls.allArgs();
+    expect(agapex[1]).toEqual({ nombres: '', apellidos: '', email: '', password: '', rol_id: 'r1' });
+    expect(boa[1]).toEqual(jasmine.objectContaining({ rol_id: 'r2', area_id: 'a1', grupo: 'B' }));
+  });
+
+  it('19. si falla el registro, conserva lo escrito', async () => {
+    cuentas.registrar.and.rejectWith(new Error('fallo'));
+    admin.registroConductor();
+    admin.formulario.nombres = 'Pedro';
+
+    await admin.guardarFormulario();
+
+    expect(modal.error).toHaveBeenCalled();
+    expect(admin.vistaActual).toBe('formulario-conductor');
+    expect(admin.formulario.nombres).toBe('Pedro');
   });
 });

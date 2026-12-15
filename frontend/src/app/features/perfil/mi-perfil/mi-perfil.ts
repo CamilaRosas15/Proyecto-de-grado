@@ -1,19 +1,12 @@
 import { Component, OnInit, computed, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Auth } from '../../../core/services/auth';
-import { Cuentas, DatosContacto, Perfil, Punto, ROL_LABEL } from '../../../core/services/cuentas';
+import { Cuentas, DatosContacto, Perfil, Punto, ROL_LABEL, VEHICULO_LABEL } from '../../../core/services/cuentas';
 import { ListasTransporte, formatearFecha } from '../../../core/services/listas-transporte';
 import { Modal } from '../../../core/services/modal';
 import { ElegirPunto } from '../elegir-punto/elegir-punto';
 
 const MINIMO_PASSWORD = 8;
-
-const VEHICULO_LABEL: Record<string, string> = {
-  MOVIL: 'Móvil',
-  BUS: 'Bus',
-  VAGONETA: 'Vagoneta',
-  COASTER: 'Coaster',
-};
 
 @Component({
   selector: 'app-mi-perfil',

@@ -103,14 +103,14 @@ export class ListasTransporte {
   }
 
   async crearLista(payload: CrearListaPayload) {
-    const headers = await this.headers();
+    const headers = await this.auth.cabeceras();
     return firstValueFrom(
       this.http.post<{ mensaje: string; lista: ListaDetalle }>(`${API_URL}/listas`, payload, { headers }),
     );
   }
 
   async publicarLista(id: string) {
-    const headers = await this.headers();
+    const headers = await this.auth.cabeceras();
     return firstValueFrom(
       this.http.patch<{ mensaje: string; lista: ListaDetalle }>(
         `${API_URL}/listas/${encodeURIComponent(id)}/publicar`,
@@ -134,16 +134,8 @@ export class ListasTransporte {
   }
 
   private async get<T>(path: string, params?: Record<string, string>) {
-    const headers = await this.headers();
+    const headers = await this.auth.cabeceras();
     return firstValueFrom(this.http.get<T>(`${API_URL}${path}`, { headers, params }));
-  }
-
-  private async headers() {
-    const { data } = await this.auth.getSession();
-    if (!data.session) {
-      throw new Error('SIN_SESION');
-    }
-    return { Authorization: `Bearer ${data.session.access_token}` };
   }
 }
 

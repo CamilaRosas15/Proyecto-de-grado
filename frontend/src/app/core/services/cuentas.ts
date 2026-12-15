@@ -3,8 +3,11 @@ import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { Auth } from './auth';
 
-const API_URL = 'http://localhost:3000/users/cuentas';
-const PERFIL_URL = 'http://localhost:3000/users/perfil';
+const USUARIOS_URL = 'http://localhost:3000/users';
+const API_URL = `${USUARIOS_URL}/cuentas`;
+const PERFIL_URL = `${USUARIOS_URL}/perfil`;
+
+export type RutaRegistro = '' | '/pasajeros' | '/conductores';
 
 export type EstadoCuenta = 'ACTIVO' | 'INACTIVO';
 
@@ -14,6 +17,13 @@ export const ROL_LABEL: Record<string, string> = {
   RESPONSABLE_AEROLINEA: 'Planificadora BOA',
   CONDUCTOR: 'Conductor',
   PASAJERO: 'Pasajero',
+};
+
+export const VEHICULO_LABEL: Record<string, string> = {
+  MOVIL: 'Móvil',
+  BUS: 'Bus',
+  VAGONETA: 'Vagoneta',
+  COASTER: 'Coaster',
 };
 
 export interface Cuenta {
@@ -75,43 +85,49 @@ export class Cuentas {
     private readonly auth: Auth,
   ) {}
 
+  async roles() {
+    const headers = await this.auth.cabeceras();
+    return firstValueFrom(
+      this.http.get<{ id: string; nombre: string }[]>(`${USUARIOS_URL}/roles`, { headers }),
+    );
+  }
+
+  async registrar(ruta: RutaRegistro, datos: object) {
+    const headers = await this.auth.cabeceras();
+    return firstValueFrom(
+      this.http.post<{ mensaje: string }>(`${USUARIOS_URL}${ruta}`, datos, { headers }),
+    );
+  }
+
   async listar() {
-    const headers = await this.headers();
+    const headers = await this.auth.cabeceras();
     return firstValueFrom(this.http.get<Cuenta[]>(API_URL, { headers }));
   }
 
   async obtener(id: string) {
-    const headers = await this.headers();
+    const headers = await this.auth.cabeceras();
     return firstValueFrom(this.http.get<CuentaDetalle>(`${API_URL}/${id}`, { headers }));
   }
 
   async actualizar(id: string, datos: object) {
-    const headers = await this.headers();
+    const headers = await this.auth.cabeceras();
     return firstValueFrom(this.http.patch<{ mensaje: string }>(`${API_URL}/${id}`, datos, { headers }));
   }
 
   async cambiarEstado(id: string, estado: EstadoCuenta) {
-    const headers = await this.headers();
+    const headers = await this.auth.cabeceras();
     return firstValueFrom(
       this.http.patch<{ mensaje: string }>(`${API_URL}/${id}/estado`, { estado }, { headers }),
     );
   }
 
   async miPerfil() {
-    const headers = await this.headers();
+    const headers = await this.auth.cabeceras();
     return firstValueFrom(this.http.get<Perfil>(PERFIL_URL, { headers }));
   }
 
   async actualizarMiPerfil(datos: DatosContacto) {
-    const headers = await this.headers();
+    const headers = await this.auth.cabeceras();
     return firstValueFrom(this.http.patch<{ mensaje: string }>(PERFIL_URL, datos, { headers }));
-  }
-
-  private async headers() {
-    const { data } = await this.auth.getSession();
-    if (!data.session) {
-      throw new Error('SIN_SESION');
-    }
-    return { Authorization: `Bearer ${data.session.access_token}` };
   }
 }

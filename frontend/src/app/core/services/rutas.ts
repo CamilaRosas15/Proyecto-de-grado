@@ -46,12 +46,12 @@ export class Rutas {
   private readonly auth = inject(Auth);
 
   async estrategias(): Promise<EstrategiaRutaInfo[]> {
-    const headers = await this.headers();
+    const headers = await this.auth.cabeceras();
     return firstValueFrom(this.http.get<EstrategiaRutaInfo[]>(`${API_URL}/rutas/estrategias`, { headers }));
   }
 
   async calcular(listaId: string | null, estrategia: string, sentido: Sentido): Promise<ResultadoRuta> {
-    const headers = await this.headers();
+    const headers = await this.auth.cabeceras();
     const ruta = listaId ? `lista/${encodeURIComponent(listaId)}` : 'simulacion';
     return firstValueFrom(
       this.http.get<ResultadoRuta>(`${API_URL}/rutas/${ruta}`, {
@@ -59,13 +59,5 @@ export class Rutas {
         params: { estrategia, sentido },
       }),
     );
-  }
-
-  private async headers() {
-    const { data } = await this.auth.getSession();
-    if (!data.session) {
-      throw new Error('SIN_SESION');
-    }
-    return { Authorization: `Bearer ${data.session.access_token}` };
   }
 }

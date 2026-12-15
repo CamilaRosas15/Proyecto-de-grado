@@ -3,11 +3,30 @@ import {Injectable,UnauthorizedException,ForbiddenException,} from '@nestjs/comm
 
 import { SupabaseService } from '../supabase/supabase.service';
 
+export type Rol =
+  | 'ADMINISTRADORA'
+  | 'PLANIFICADOR'
+  | 'RESPONSABLE_AEROLINEA'
+  | 'CONDUCTOR'
+  | 'PASAJERO';
+
 @Injectable()
 export class AuthService {
   constructor(
     private readonly supabaseService: SupabaseService,
   ) {}
+
+  async exigirRol<R extends Rol>(authorization: string, permitidos: R[], mensaje: string) {
+    const usuario = await this.getCurrentUser(authorization);
+    const roles = usuario.roles as { nombre: string } | { nombre: string }[] | null;
+    const rol = (Array.isArray(roles) ? roles[0] : roles)?.nombre as R;
+
+    if (!permitidos.includes(rol)) {
+      throw new ForbiddenException(mensaje);
+    }
+
+    return { ...usuario, id: usuario.id as string, rol };
+  }
 
   async getCurrentUser(authorization?: string) {
     const token = authorization?.startsWith('Bearer ')

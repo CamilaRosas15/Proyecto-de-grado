@@ -1,7 +1,6 @@
 import {
   BadRequestException,
   Controller,
-  ForbiddenException,
   Get,
   Headers,
   Param,
@@ -65,13 +64,11 @@ export class RutasController {
   }
 
   private async verificarPlanificador(authorization: string): Promise<string> {
-    const usuario = await this.authService.getCurrentUser(authorization);
-    const roles = usuario.roles as { nombre: string } | { nombre: string }[] | null;
-    const rol = Array.isArray(roles) ? roles[0]?.nombre : roles?.nombre;
-
-    if (rol !== 'PLANIFICADOR') {
-      throw new ForbiddenException('Solo la planificadora AGAPEX puede calcular rutas');
-    }
-    return usuario.id as string;
+    const usuario = await this.authService.exigirRol(
+      authorization,
+      ['PLANIFICADOR'],
+      'Solo la planificadora AGAPEX puede calcular rutas',
+    );
+    return usuario.id;
   }
 }

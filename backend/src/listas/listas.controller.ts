@@ -1,4 +1,4 @@
-import { Controller,Get,Post,Patch,Body,Param,Query,Headers,ForbiddenException,ParseUUIDPipe,} from '@nestjs/common';
+import { Controller,Get,Post,Patch,Body,Param,Query,Headers,ParseUUIDPipe,} from '@nestjs/common';
 import { AuthService } from '../auth/auth.service';
 import { ListasService, ConsultaListas } from './listas.service';
 import { CreateListaDto } from './dto/create-lista.dto';
@@ -15,13 +15,13 @@ export class ListasController {
     @Headers('authorization') authorization: string,
     @Body() dto: CreateListaDto,
   ) {
-    const { usuarioId, rol } = await this.obtenerUsuario(authorization);
+    const usuario = await this.authService.exigirRol(
+      authorization,
+      ['RESPONSABLE_AEROLINEA'],
+      'No tienes permisos para crear listas',
+    );
 
-    if (rol !== 'RESPONSABLE_AEROLINEA') {
-      throw new ForbiddenException('No tienes permisos para crear listas');
-    }
-
-    return this.listasService.crear(dto, usuarioId);
+    return this.listasService.crear(dto, usuario.id);
   }
 
   @Get()
@@ -47,32 +47,22 @@ export class ListasController {
     @Headers('authorization') authorization: string,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    const { usuarioId, rol } = await this.obtenerUsuario(authorization);
+    const usuario = await this.authService.exigirRol(
+      authorization,
+      ['RESPONSABLE_AEROLINEA'],
+      'No tienes permisos para publicar listas',
+    );
 
-    if (rol !== 'RESPONSABLE_AEROLINEA') {
-      throw new ForbiddenException('No tienes permisos para publicar listas');
-    }
-
-    return this.listasService.publicar(id, usuarioId);
-  }
-
-  private async obtenerUsuario(authorization: string) {
-    const usuario = await this.authService.getCurrentUser(authorization);
-
-    const roles = usuario.roles as | { nombre: string } | { nombre: string }[] | null;
-
-    const rol = Array.isArray(roles) ? roles[0]?.nombre : roles?.nombre;
-
-    return { usuarioId: usuario.id as string, rol };
+    return this.listasService.publicar(id, usuario.id);
   }
 
   private async obtenerConsulta(authorization: string): Promise<ConsultaListas> {
-    const { usuarioId, rol } = await this.obtenerUsuario(authorization);
+    const usuario = await this.authService.exigirRol(
+      authorization,
+      ['RESPONSABLE_AEROLINEA', 'PLANIFICADOR'],
+      'No tienes permisos para consultar listas',
+    );
 
-    if (rol !== 'RESPONSABLE_AEROLINEA' && rol !== 'PLANIFICADOR') {
-      throw new ForbiddenException('No tienes permisos para consultar listas');
-    }
-
-    return { usuarioId, rol };
+    return { usuarioId: usuario.id, rol: usuario.rol };
   }
 }
