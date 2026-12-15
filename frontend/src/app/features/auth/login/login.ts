@@ -47,8 +47,12 @@ export class Login {
     this.mostrarPassword = !this.mostrarPassword;
   }
   
-async iniciarSesion(form: NgForm) {
+async iniciarSesion(form: NgForm, formulario?: HTMLFormElement) {
   if (this.cargando) return;
+
+  if (formulario) {
+    this.leerCamposAutocompletados(form, formulario);
+  }
 
   this.intentoEnviar = true;
 
@@ -110,6 +114,17 @@ async iniciarSesion(form: NgForm) {
     } finally {
       this.cargando = false;
       this.cdr.markForCheck();
+    }
+  }
+
+  private leerCamposAutocompletados(form: NgForm, formulario: HTMLFormElement): void {
+    for (const nombre of ['email', 'password']) {
+      const campo = formulario.querySelector<HTMLInputElement>(`[name="${nombre}"]`);
+      const control = form.controls[nombre];
+
+      if (campo && control && campo.value !== control.value) {
+        control.setValue(campo.value);
+      }
     }
   }
 
