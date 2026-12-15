@@ -74,6 +74,20 @@ describe('Login (unitarias)', () => {
       expect(component.mensaje).toBe('');
     });
 
+    it('usa el correo y la contraseña que rellenó el navegador sin avisar a la página', async () => {
+      auth.signIn.and.resolveTo(errorSupabase({ code: 'invalid_credentials' }));
+      const fixture = TestBed.createComponent(Login);
+      await fixture.whenStable();
+      const pantalla = fixture.nativeElement as HTMLElement;
+      pantalla.querySelector<HTMLInputElement>('#email')!.value = 'ana@correo.com';
+      pantalla.querySelector<HTMLInputElement>('#password')!.value = 'clave123';
+
+      pantalla.querySelector<HTMLButtonElement>('.submit-button')!.click();
+      await fixture.whenStable();
+
+      expect(auth.signIn).toHaveBeenCalledOnceWith('ana@correo.com', 'clave123');
+    });
+
     it('envía el correo sin espacios al iniciar sesión', async () => {
       component.email = '  ana@correo.com  ';
       component.password = 'clave123';

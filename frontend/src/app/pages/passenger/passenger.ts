@@ -4,18 +4,21 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { AgUi } from '../../shared/components/ag-ui/ag-ui';
 import { AgNotificaciones } from '../../shared/components/ag-notificaciones/ag-notificaciones';
+import { MiPerfil } from '../../features/perfil/mi-perfil/mi-perfil';
+import { ModoRegistro, RegistroServicio } from '../../features/registros/registro-servicio';
 
 interface Seccion {
   titulo: string;
   icono: string;
   vacio: string;
   detalle: string;
+  registro?: ModoRegistro;
 }
 
 @Component({
   selector: 'app-passenger',
   standalone: true,
-  imports: [AgUi, RouterLink, AgNotificaciones],
+  imports: [AgUi, RouterLink, AgNotificaciones, MiPerfil, RegistroServicio],
   templateUrl: './passenger.html',
   styleUrl: './passenger.scss'
 })
@@ -47,13 +50,15 @@ export class Passenger {
       titulo: 'Mis servicios',
       icono: 'checklist',
       vacio: 'Todavía no tienes servicios',
-      detalle: 'Aquí aparecerá el historial de los servicios que utilizaste y sus firmas.'
+      detalle: 'Aquí aparecerá el historial de los servicios que utilizaste y sus firmas.',
+      registro: 'historial'
     },
     registrar: {
       titulo: 'Registrar servicio',
       icono: 'edit',
       vacio: 'No hay servicios por registrar',
-      detalle: 'Cuando termine un servicio, podrás confirmarlo y firmarlo desde aquí.'
+      detalle: 'Cuando termine un servicio, podrás confirmarlo y firmarlo desde aquí.',
+      registro: 'formulario'
     },
     notificaciones: {
       titulo: 'Notificaciones',
@@ -62,10 +67,10 @@ export class Passenger {
       detalle: 'Te avisaremos sobre tus transportes, cambios y cancelaciones.'
     },
     perfil: {
-      titulo: 'Perfil',
+      titulo: 'Mi perfil',
       icono: 'person',
-      vacio: 'Tu perfil',
-      detalle: 'Pronto podrás ver y actualizar tus datos de contacto y tu dirección de recojo.'
+      vacio: '',
+      detalle: ''
     }
   };
 
@@ -75,6 +80,8 @@ export class Passenger {
   );
 
   readonly esNotificaciones = computed(() => this.clave() === 'notificaciones');
+
+  readonly esPerfil = computed(() => this.clave() === 'perfil');
 
   readonly seccion = computed(() => {
     const clave = this.clave();

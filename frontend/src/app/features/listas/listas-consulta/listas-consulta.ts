@@ -1,12 +1,13 @@
 import { Component, EventEmitter, Input, OnInit, Output, computed, signal } from '@angular/core';
 import { AgButton } from '../../../shared/components/ag-button/ag-button';
+import { MapaRuta } from '../../rutas/mapa-ruta/mapa-ruta';
 import { Modal } from '../../../core/services/modal';
-import {ESTADO_LABEL,EstadoLista,ListaDetalle,ListaResumen,ListasTransporte,TURNO_LABEL,formatearFecha,} from '../../../core/services/listas-transporte';
+import {ESTADO_LABEL,EstadoLista,ListaDetalle,ListaResumen,ListasTransporte,TURNO_LABEL,fechaIso,formatearFecha,} from '../../../core/services/listas-transporte';
 
 @Component({
   selector: 'app-listas-consulta',
   standalone: true,
-  imports: [AgButton],
+  imports: [AgButton, MapaRuta],
   templateUrl: './listas-consulta.html',
   styleUrl: './listas-consulta.scss',
 })
@@ -16,9 +17,9 @@ export class ListasConsulta implements OnInit {
   @Input() estadoInicial: EstadoLista | '' = '';
   @Output() volver = new EventEmitter<void>();
   @Output() crearLista = new EventEmitter<void>();
+  @Output() editarLista = new EventEmitter<string>();
 
   readonly turnoLabel = TURNO_LABEL;
-  readonly estadoLabel = ESTADO_LABEL;
   readonly formatearFecha = formatearFecha;
 
   listas = signal<ListaResumen[]>([]);
@@ -28,10 +29,12 @@ export class ListasConsulta implements OnInit {
   filtroEstado = signal<EstadoLista | ''>('');
 
   enDetalle = signal(false);
+  verRuta = signal(false);
   detalle = signal<ListaDetalle | null>(null);
   cargandoDetalle = signal(false);
   errorDetalle = signal('');
   publicando = signal(false);
+  revisando = signal(false);
   enviandoId = signal<string | null>(null);
   avisoTabla = signal<{ tipo: 'exito' | 'error'; texto: string } | null>(null);
   mensajeDetalle = signal('');
@@ -84,6 +87,7 @@ export class ListasConsulta implements OnInit {
 
   async verDetalle(id: string) {
     this.enDetalle.set(true);
+    this.verRuta.set(false);
     this.detalle.set(null);
     this.errorDetalle.set('');
     this.mensajeDetalle.set('');
@@ -150,6 +154,33 @@ export class ListasConsulta implements OnInit {
       this.errorDetalle.set(ListasTransporte.mensajeError(error, 'No se pudo enviar la lista.'));
     } finally {
       this.publicando.set(false);
+    }
+  }
+
+  etiquetaEstado(lista: ListaResumen): string {
+    if (!lista.cambios) return ESTADO_LABEL[lista.estado];
+    return this.modo === 'agapex' ? 'Actualizada · Revisar' : 'Actualizada';
+  }
+
+  puedeEditar(lista: ListaResumen): boolean {
+    return this.modo === 'aerolinea' && lista.fecha_servicio >= fechaIso();
+  }
+
+  async marcarRevisada() {
+    const lista = this.detalle();
+    if (!lista?.cambios) return;
+
+    this.revisando.set(true);
+    this.errorDetalle.set('');
+    try {
+      await this.servicio.marcarRevisada(lista.id, lista.cambios);
+      this.detalle.set({ ...lista, cambios: null });
+      this.listas.update(ls => ls.map(l => (l.id === lista.id ? { ...l, cambios: null } : l)));
+      this.mensajeDetalle.set('Marcaste los cambios como revisados.');
+    } catch (error) {
+      this.errorDetalle.set(ListasTransporte.mensajeError(error, 'No se pudo marcar la lista como revisada.'));
+    } finally {
+      this.revisando.set(false);
     }
   }
 

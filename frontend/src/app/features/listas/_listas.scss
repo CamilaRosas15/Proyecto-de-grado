@@ -141,6 +141,7 @@ $error: #c2283f;
 .aviso__acciones { display: flex; gap: 8px; flex-shrink: 0; }
 
 .aviso--exito { background: #ecfdf3; border: 1px solid #abefc6; color: #067647; }
+.aviso--cambios { background: #fffaeb; border: 1px solid #fedf89; color: #93370d; }
 .aviso--error,
 .estado--error { background: #fff5f6; border: 1px solid #f1b5bf; color: $error; }
 
@@ -153,4 +154,5 @@ $error: #c2283f;
 
   &--borrador { background: #e0e9ff; color: #2948b5; }
   &--enviada { background: #ecfdf3; color: #067647; }
+  &--actualizada { background: #fef0c7; color: #93370d; }
 }

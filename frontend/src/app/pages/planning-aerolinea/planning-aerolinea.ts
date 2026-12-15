@@ -4,7 +4,7 @@ import { CrearLista } from '../../features/listas/crear-lista/crear-lista';
 import { ListasConsulta } from '../../features/listas/listas-consulta/listas-consulta';
 import { InicioAerolinea } from '../../features/listas/inicio-aerolinea/inicio-aerolinea';
 
-type Vista = 'inicio' | 'crear-lista' | 'mis-listas' | 'listas-enviadas';
+type Vista = 'inicio' | 'crear-lista' | 'editar-lista' | 'mis-listas' | 'listas-enviadas';
 
 @Component({
   selector: 'app-planning-aerolinea',
@@ -49,7 +49,15 @@ export class PlanningAerolinea {
   }
 
   verLista(id: string) {
+    this.abrirLista(id, 'mis-listas');
+  }
+
+  editarLista(id: string) {
+    this.abrirLista(id, 'editar-lista');
+  }
+
+  private abrirLista(id: string, vista: Vista) {
     this.listaAbierta.set(id);
-    this.vistaActual.set('mis-listas');
+    this.vistaActual.set(vista);
   }
 }

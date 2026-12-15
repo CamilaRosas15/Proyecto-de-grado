@@ -43,6 +43,7 @@ export interface ListaResumen {
   estado: EstadoLista;
   creado_en: string;
   publicado_en: string | null;
+  cambios: string | null;
   creado_por_nombre: string;
   cantidad_pasajeros: number;
 }
@@ -63,12 +64,20 @@ export interface ListaDetalle extends ListaResumen {
   pasajeros: PasajeroLista[];
 }
 
-export interface CrearListaPayload {
-  area_id: string;
-  grupo: string;
+export interface EditarListaPayload {
   fecha_servicio: string;
   turno: Turno;
   pasajero_ids: string[];
+}
+
+export interface CrearListaPayload extends EditarListaPayload {
+  area_id: string;
+  grupo: string;
+}
+
+interface RespuestaLista {
+  mensaje: string;
+  lista: ListaDetalle;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -103,21 +112,22 @@ export class ListasTransporte {
   }
 
   async crearLista(payload: CrearListaPayload) {
-    const headers = await this.headers();
+    const headers = await this.auth.cabeceras();
     return firstValueFrom(
-      this.http.post<{ mensaje: string; lista: ListaDetalle }>(`${API_URL}/listas`, payload, { headers }),
+      this.http.post<RespuestaLista>(`${API_URL}/listas`, payload, { headers }),
     );
   }
 
-  async publicarLista(id: string) {
-    const headers = await this.headers();
-    return firstValueFrom(
-      this.http.patch<{ mensaje: string; lista: ListaDetalle }>(
-        `${API_URL}/listas/${encodeURIComponent(id)}/publicar`,
-        {},
-        { headers },
-      ),
-    );
+  publicarLista(id: string) {
+    return this.patch(`${id}/publicar`);
+  }
+
+  editarLista(id: string, payload: EditarListaPayload) {
+    return this.patch(id, payload);
+  }
+
+  marcarRevisada(id: string, cambios: string) {
+    return this.patch(`${id}/revisada`, { cambios });
   }
 
   static mensajeError(error: unknown, porDefecto: string): string {
@@ -133,18 +143,21 @@ export class ListasTransporte {
     return porDefecto;
   }
 
-  private async get<T>(path: string, params?: Record<string, string>) {
-    const headers = await this.headers();
-    return firstValueFrom(this.http.get<T>(`${API_URL}${path}`, { headers, params }));
+  private async patch(ruta: string, datos: object = {}) {
+    const headers = await this.auth.cabeceras();
+    return firstValueFrom(
+      this.http.patch<RespuestaLista>(`${API_URL}/listas/${ruta}`, datos, { headers }),
+    );
   }
 
-  private async headers() {
-    const { data } = await this.auth.getSession();
-    if (!data.session) {
-      throw new Error('SIN_SESION');
-    }
-    return { Authorization: `Bearer ${data.session.access_token}` };
+  private async get<T>(path: string, params?: Record<string, string>) {
+    const headers = await this.auth.cabeceras();
+    return firstValueFrom(this.http.get<T>(`${API_URL}${path}`, { headers, params }));
   }
+}
+
+export function fechaIso(d = new Date()): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 export function formatearFecha(fecha: string): string {

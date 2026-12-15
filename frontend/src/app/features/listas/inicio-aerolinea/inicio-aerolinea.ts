@@ -5,14 +5,11 @@ import {
   ListaResumen,
   ListasTransporte,
   TURNO_LABEL,
+  fechaIso,
   formatearFecha,
 } from '../../../core/services/listas-transporte';
 
 type Periodo = 'semana' | 'mes' | 'todas';
-
-function fechaIso(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
 
 @Component({
   selector: 'app-inicio-aerolinea',

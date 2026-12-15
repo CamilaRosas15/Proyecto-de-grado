@@ -1,11 +1,7 @@
 import { AgButton } from '../../../shared/components/ag-button/ag-button';
-import { Component, EventEmitter, OnInit, Output, computed, signal } from '@angular/core';
-import {Area,ListaDetalle,ListasTransporte,PasajeroDisponible,TURNO_LABEL,Turno,formatearFecha,} from '../../../core/services/listas-transporte';
-
-function hoyLocal(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
+import { Component, EventEmitter, Input, OnInit, Output, computed, signal } from '@angular/core';
+import {Area,ListaDetalle,ListasTransporte,PasajeroDisponible,TURNO_LABEL,Turno,fechaIso,formatearFecha,} from '../../../core/services/listas-transporte';
+import { Modal } from '../../../core/services/modal';
 
 @Component({
   selector: 'app-crear-lista',
@@ -15,13 +11,14 @@ function hoyLocal(): string {
   styleUrl: './crear-lista.scss',
 })
 export class CrearLista implements OnInit {
+  @Input() listaId: string | null = null;
   @Output() volver = new EventEmitter<void>();
   @Output() verLista = new EventEmitter<string>();
 
   readonly turnos: { valor: Turno; label: string }[] = (Object.keys(TURNO_LABEL) as Turno[]).map(
     valor => ({ valor, label: TURNO_LABEL[valor] }),
   );
-  readonly fechaMinima = hoyLocal();
+  readonly fechaMinima = fechaIso();
   readonly formatearFecha = formatearFecha;
   readonly turnoLabel = TURNO_LABEL;
 
@@ -47,6 +44,8 @@ export class CrearLista implements OnInit {
   guardando = signal(false);
   errorGuardar = signal('');
   listaCreada = signal<ListaDetalle | null>(null);
+  listaEditada = signal<ListaDetalle | null>(null);
+  errorLista = signal('');
 
   areaNombre = computed(() => this.areas().find(a => a.id === this.areaId())?.nombre ?? '');
   cantidadSeleccionados = computed(() => this.seleccionados().size);
@@ -58,10 +57,30 @@ export class CrearLista implements OnInit {
   );
   fechaInvalida = computed(() => !!this.fecha() && this.fecha() < this.fechaMinima);
 
-  constructor(private readonly listas: ListasTransporte) {}
+  constructor(
+    private readonly listas: ListasTransporte,
+    private readonly modal: Modal,
+  ) {}
 
   ngOnInit() {
-    this.cargarAreas();
+    return this.listaId ? this.cargarLista(this.listaId) : this.cargarAreas();
+  }
+
+  async cargarLista(id: string) {
+    this.errorLista.set('');
+    try {
+      const lista = await this.listas.getLista(id);
+      this.areas.set([{ id: lista.area_id ?? '', nombre: lista.area_nombre }]);
+      this.areaId.set(lista.area_id ?? '');
+      this.grupos.set([lista.grupo]);
+      this.grupo.set(lista.grupo);
+      this.fecha.set(lista.fecha_servicio);
+      this.turno.set(lista.turno);
+      this.listaEditada.set(lista);
+      await this.consultarPersonal();
+    } catch (error) {
+      this.errorLista.set(ListasTransporte.mensajeError(error, 'No se pudo cargar la lista.'));
+    }
   }
 
   async cargarAreas() {
@@ -127,8 +146,14 @@ export class CrearLista implements OnInit {
     this.listaCreada.set(null);
 
     try {
-      const pasajeros = await this.listas.getPasajeros(areaId, grupo);
+      const disponibles = await this.listas.getPasajeros(areaId, grupo);
       if (this.areaId() !== areaId || this.grupo() !== grupo) return;
+      const incluidos = this.pasajerosIncluidos();
+      const pasajeros = [
+        ...disponibles,
+        ...incluidos.filter(i => !disponibles.some(d => d.pasajero_id === i.pasajero_id)),
+      ];
+      this.seleccionados.set(new Set(incluidos.map(i => i.pasajero_id)));
       pasajeros.sort((a, b) => this.nombreCompleto(a).localeCompare(this.nombreCompleto(b), 'es'));
       this.pasajeros.set(pasajeros);
       this.consultado.set(true);
@@ -139,6 +164,14 @@ export class CrearLista implements OnInit {
     } finally {
       this.cargandoPasajeros.set(false);
     }
+  }
+
+  private pasajerosIncluidos(): PasajeroDisponible[] {
+    return (this.listaEditada()?.pasajeros ?? []).map(p => ({
+      pasajero_id: p.pasajero_id,
+      grupo: this.grupo(),
+      pasajeros: { id: p.pasajero_id, usuarios: { nombres: p.nombres, apellidos: p.apellidos } },
+    }));
   }
 
   nombreCompleto(p: PasajeroDisponible): string {
@@ -164,12 +197,12 @@ export class CrearLista implements OnInit {
     this.errorGuardar.set('');
   }
 
-  async crearLista() {
+  async guardarLista() {
     this.intentoEnviar.set(true);
     this.errorGuardar.set('');
 
     if (!this.areaId() || !this.grupo() || !this.fecha() || !this.turno() || this.fechaInvalida()) {
-      this.errorGuardar.set('Completa los campos obligatorios antes de crear la lista.');
+      this.errorGuardar.set('Completa los campos obligatorios antes de guardar la lista.');
       return;
     }
 
@@ -180,18 +213,29 @@ export class CrearLista implements OnInit {
 
     this.guardando.set(true);
     try {
-      const respuesta = await this.listas.crearLista({
-        area_id: this.areaId(),
-        grupo: this.grupo(),
+      const servicio = {
         fecha_servicio: this.fecha(),
         turno: this.turno() as Turno,
         pasajero_ids: [...this.seleccionados()],
+      };
+
+      if (this.listaId) {
+        const { mensaje } = await this.listas.editarLista(this.listaId, servicio);
+        this.modal.exito(mensaje, 'Lista actualizada');
+        this.verLista.emit(this.listaId);
+        return;
+      }
+
+      const respuesta = await this.listas.crearLista({
+        area_id: this.areaId(),
+        grupo: this.grupo(),
+        ...servicio,
       });
       this.listaCreada.set(respuesta.lista);
       this.seleccionados.set(new Set());
       this.intentoEnviar.set(false);
     } catch (error) {
-      this.errorGuardar.set(ListasTransporte.mensajeError(error, 'No se pudo crear la lista.'));
+      this.errorGuardar.set(ListasTransporte.mensajeError(error, 'No se pudo guardar la lista.'));
     } finally {
       this.guardando.set(false);
     }

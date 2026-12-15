@@ -37,10 +37,25 @@ export class Auth {
     return await this.supabase.auth.getSession();
   }
 
+  async cabeceras() {
+    const { data } = await this.getSession();
+    if (!data.session) {
+      throw new Error('SIN_SESION');
+    }
+    return { Authorization: `Bearer ${data.session.access_token}` };
+  }
+
   async actualizarPassword(password: string) {
   return await this.supabase.auth.updateUser({
     password: password
   });
+  }
+
+  async cambiarPassword(email: string, actual: string, nueva: string) {
+    const { error } = await this.signIn(email, actual);
+    if (error) return { error };
+
+    return await this.actualizarPassword(nueva);
   }
 
   async recuperarPassword(email: string) {

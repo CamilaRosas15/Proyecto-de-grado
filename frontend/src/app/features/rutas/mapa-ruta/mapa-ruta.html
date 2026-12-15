@@ -1,0 +1,91 @@
+<section class="mapa-ruta">
+  <div class="mapa-ruta__controles">
+    <label>
+      Estrategia
+      <select [value]="estrategia()" (change)="cambiarEstrategia($any($event.target).value)" [disabled]="cargando()">
+        @for (e of estrategias(); track e.nombre) {
+          <option [value]="e.nombre">{{ nombreEstrategia(e.nombre) }}</option>
+        } @empty {
+          <option [value]="estrategia()">{{ nombreEstrategia(estrategia()) }}</option>
+        }
+      </select>
+    </label>
+
+    <div class="mapa-ruta__sentido" role="group" aria-label="Sentido del recorrido">
+      <button type="button" [class.activo]="sentido() === 'IDA'" [disabled]="cargando()" (click)="cambiarSentido('IDA')">
+        Ida · casa → Viru Viru
+      </button>
+      <button type="button" [class.activo]="sentido() === 'REGRESO'" [disabled]="cargando()" (click)="cambiarSentido('REGRESO')">
+        Regreso · Viru Viru → casa
+      </button>
+    </div>
+
+    @if (resultado(); as r) {
+      <div class="mapa-ruta__total">
+        <strong>{{ r.distanciaTotalKm }} km</strong>
+        <span>{{ r.grupos.length }} vehículo(s)</span>
+      </div>
+    }
+  </div>
+
+  @if (descripcionActual()) {
+    <p class="mapa-ruta__descripcion">{{ descripcionActual() }}</p>
+  }
+
+  @if (!listaId) {
+    <p class="mapa-ruta__aviso">
+      <span class="ag-icon" aria-hidden="true">science</span>
+      Simulación con 20 pasajeros de ejemplo en zonas de Santa Cruz (coordenadas aproximadas).
+    </p>
+  }
+
+  @if (error()) {
+    <p class="mapa-ruta__error" role="alert">{{ error() }}</p>
+  }
+
+  <div class="mapa-ruta__cuerpo">
+    <div #contenedorMapa class="mapa-ruta__mapa" [class.cargando]="cargando()"></div>
+
+    <aside class="mapa-ruta__grupos">
+      @if (resultado(); as r) {
+        @for (g of r.grupos; track g.numero; let i = $index) {
+          <article class="grupo" [style.border-left-color]="color(i)">
+            <header>
+              <strong>Vehículo {{ g.numero }} · {{ nombreVehiculo(g.vehiculo) }}</strong>
+              <span>{{ g.pasajeros.length }}/{{ g.capacidad }} · {{ g.distanciaKm }} km</span>
+            </header>
+            <ol>
+              @for (p of g.pasajeros; track p.pasajeroId) {
+                <li>
+                  <span class="orden" [style.background]="color(i)">{{ p.orden }}</span>
+                  <span class="datos">
+                    <strong>{{ p.nombre }}</strong>
+                    <small>{{ p.direccion || 'Sin dirección' }} · {{ p.distanciaAeropuertoKm }} km del aeropuerto</small>
+                  </span>
+                  @if (p.enlaceMapa) {
+                    <a [href]="p.enlaceMapa" target="_blank" rel="noopener noreferrer" aria-label="Abrir en Google Maps">
+                      <span class="ag-icon" aria-hidden="true">location_on</span>
+                    </a>
+                  }
+                </li>
+              }
+            </ol>
+          </article>
+        } @empty {
+          <p class="vacio">No hay pasajeros con coordenadas para calcular la ruta.</p>
+        }
+
+        @if (r.sinUbicacion.length > 0) {
+          <article class="grupo grupo--sin-ubicacion">
+            <header><strong>Sin coordenadas ({{ r.sinUbicacion.length }})</strong></header>
+            <ul>
+              @for (p of r.sinUbicacion; track p.pasajeroId) {
+                <li>{{ p.nombre }} · {{ p.direccion || 'Sin dirección' }}</li>
+              }
+            </ul>
+          </article>
+        }
+      }
+    </aside>
+  </div>
+</section>

@@ -13,8 +13,8 @@
           Servicio del {{ formatearFecha(l.fecha_servicio) }} · Turno {{ turnoLabel[l.turno] }}
         </p>
       </div>
-      <span class="badge" [class.badge--borrador]="l.estado === 'BORRADOR'" [class.badge--enviada]="l.estado === 'PUBLICADA'">
-        {{ estadoLabel[l.estado] }}
+      <span class="badge" [class.badge--borrador]="l.estado === 'BORRADOR'" [class.badge--enviada]="l.estado === 'PUBLICADA' && !l.cambios" [class.badge--actualizada]="!!l.cambios">
+        {{ etiquetaEstado(l) }}
       </span>
     </div>
 
@@ -29,6 +29,19 @@
       <div><span>Enviada</span><strong>{{ formatearFechaHora(l.publicado_en) }}</strong></div>
     </section>
 
+    @if (l.cambios) {
+      <div class="aviso aviso--cambios" role="status">
+        <div>
+          <strong>{{ modo === 'agapex' ? 'La aerolínea actualizó esta lista. Revisa la programación.' : 'La Planificadora AGAPEX aún no revisó estos cambios.' }}</strong>
+          <p class="cambios">{{ l.cambios }}</p>
+        </div>
+        @if (modo === 'agapex') {
+          <app-ag-button [disabled]="revisando()" (clicked)="marcarRevisada()">
+            {{ revisando() ? 'Guardando...' : 'Marcar como revisada' }}
+          </app-ag-button>
+        }
+      </div>
+    }
     @if (mensajeDetalle()) {
       <div class="aviso aviso--exito" role="status">{{ mensajeDetalle() }}</div>
     }
@@ -39,12 +52,19 @@
     <section class="paso">
       <header class="paso__header">
         <h2>Pasajeros incluidos</h2>
-        @if (modo === 'aerolinea' && l.estado === 'BORRADOR') {
-          <app-ag-button class="accion-derecha" [disabled]="publicando()" (clicked)="publicar()">
-            <span class="ag-icon" aria-hidden="true">send</span>
-            {{ publicando() ? 'Enviando...' : 'Enviar a planificación' }}
-          </app-ag-button>
-        }
+        <div class="accion-derecha acciones">
+          @if (puedeEditar(l)) {
+            <app-ag-button variant="outline" [disabled]="publicando()" (clicked)="editarLista.emit(l.id)">
+              <span class="ag-icon" aria-hidden="true">edit</span> Editar lista
+            </app-ag-button>
+          }
+          @if (modo === 'aerolinea' && l.estado === 'BORRADOR') {
+            <app-ag-button [disabled]="publicando()" (clicked)="publicar()">
+              <span class="ag-icon" aria-hidden="true">send</span>
+              {{ publicando() ? 'Enviando...' : 'Enviar a planificación' }}
+            </app-ag-button>
+          }
+        </div>
       </header>
 
       @if (modo === 'aerolinea' && l.estado === 'BORRADOR') {
@@ -97,6 +117,21 @@
         </div>
       }
     </section>
+
+    @if (modo === 'agapex' && l.pasajeros.length > 0) {
+      <section class="paso">
+        <header class="paso__header">
+          <h2>Ruta de recojo</h2>
+          <app-ag-button class="accion-derecha" variant="outline" (clicked)="verRuta.set(!verRuta())">
+            <span class="ag-icon" aria-hidden="true">{{ verRuta() ? 'visibility_off' : 'map' }}</span>
+            {{ verRuta() ? 'Ocultar ruta' : 'Ver ruta' }}
+          </app-ag-button>
+        </header>
+        @if (verRuta()) {
+          <app-mapa-ruta [listaId]="l.id" />
+        }
+      </section>
+    }
   } @else {
     <div class="estado estado--error">{{ errorDetalle() }}</div>
   }
@@ -202,8 +237,8 @@
                   <td>{{ l.creado_por_nombre || '—' }}</td>
                 }
                 <td>
-                  <span class="badge" [class.badge--borrador]="l.estado === 'BORRADOR'" [class.badge--enviada]="l.estado === 'PUBLICADA'">
-                    {{ estadoLabel[l.estado] }}
+                  <span class="badge" [class.badge--borrador]="l.estado === 'BORRADOR'" [class.badge--enviada]="l.estado === 'PUBLICADA' && !l.cambios" [class.badge--actualizada]="!!l.cambios">
+                    {{ etiquetaEstado(l) }}
                   </span>
                 </td>
                 <td class="accion">

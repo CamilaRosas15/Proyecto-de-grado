@@ -73,7 +73,7 @@ export class Notificaciones {
 
   async actualizarConteo(): Promise<void> {
     try {
-      const headers = await this.headers();
+      const headers = await this.auth.cabeceras();
       const { total } = await firstValueFrom(
         this.http.get<{ total: number }>(`${API_URL}/notificaciones/no-leidas`, { headers }),
       );
@@ -88,7 +88,7 @@ export class Notificaciones {
     this.cargando.set(true);
     this.error.set('');
     try {
-      const headers = await this.headers();
+      const headers = await this.auth.cabeceras();
       const lista = await firstValueFrom(
         this.http.get<Notificacion[]>(`${API_URL}/notificaciones`, { headers }),
       );
@@ -108,7 +108,7 @@ export class Notificaciones {
     if (!notificacion.leida) {
       this.marcarLocal(n => n.id === notificacion.id);
       try {
-        const headers = await this.headers();
+        const headers = await this.auth.cabeceras();
         await firstValueFrom(
           this.http.patch(`${API_URL}/notificaciones/${encodeURIComponent(notificacion.id)}/leida`, {}, { headers }),
         );
@@ -125,7 +125,7 @@ export class Notificaciones {
   async marcarTodasLeidas(): Promise<void> {
     this.marcarLocal(() => true);
     try {
-      const headers = await this.headers();
+      const headers = await this.auth.cabeceras();
       await firstValueFrom(this.http.patch(`${API_URL}/notificaciones/leidas`, {}, { headers }));
     } catch {
       void this.cargar();
@@ -175,14 +175,6 @@ export class Notificaciones {
     this.cerrandoSesion = false;
 
     void this.modal.info(mensaje, 'Sesión finalizada');
-  }
-
-  private async headers() {
-    const { data } = await this.auth.getSession();
-    if (!data.session) {
-      throw new Error('SIN_SESION');
-    }
-    return { Authorization: `Bearer ${data.session.access_token}` };
   }
 }
 

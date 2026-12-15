@@ -21,12 +21,20 @@
           (verLista)="verLista($event)" />
       }
 
+      @case ('editar-lista') {
+        <app-crear-lista
+          [listaId]="listaAbierta()"
+          (volver)="verLista(listaAbierta()!)"
+          (verLista)="verLista($event)" />
+      }
+
       @case ('mis-listas') {
         <app-listas-consulta
           modo="aerolinea"
           [listaInicialId]="listaAbierta()"
           (volver)="cambiarVista('inicio')"
-          (crearLista)="cambiarVista('crear-lista')" />
+          (crearLista)="cambiarVista('crear-lista')"
+          (editarLista)="editarLista($event)" />
       }
 
       @case ('listas-enviadas') {
@@ -34,7 +42,8 @@
           modo="aerolinea"
           estadoInicial="PUBLICADA"
           (volver)="cambiarVista('inicio')"
-          (crearLista)="cambiarVista('crear-lista')" />
+          (crearLista)="cambiarVista('crear-lista')"
+          (editarLista)="editarLista($event)" />
       }
     }
   </div>

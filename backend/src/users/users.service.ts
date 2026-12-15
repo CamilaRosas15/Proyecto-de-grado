@@ -12,6 +12,19 @@ export function enlaceDesdeCoordenadas(latitud: number, longitud: number): strin
   return `https://www.google.com/maps?q=${latitud},${longitud}`;
 }
 
+export function fechaBolivia(diasAtras = 0): string {
+  const fecha = new Date(Date.now() - diasAtras * 24 * 60 * 60 * 1000);
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/La_Paz' }).format(fecha);
+}
+
+const GRUPOS_POR_AREA: Record<string, string[]> = {
+  'Tráfico': ['A', 'B', 'C'],
+  'Mantenimiento': ['A', 'B', 'C', 'D'],
+  'Administración': ['A'],
+  'Carga': ['A'],
+  'Rampa': ['A'],
+};
+
 @Injectable()
 export class UsersService {
   constructor(
@@ -62,45 +75,7 @@ export class UsersService {
     }
    
     if (rol.nombre === 'RESPONSABLE_AEROLINEA') {
-      if (!areaId || !grupo) {
-        throw new BadRequestException(
-          'El área y el grupo son obligatorios para BOA',
-      );
-    }
-
-    const { data: area, error: areaError } = await supabase
-      .from('areas')
-      .select('id, nombre, activa')
-      .eq('id', areaId)
-      .maybeSingle();
-
-    if (areaError) {
-      throw new InternalServerErrorException(
-        'Error al verificar el área',
-      );
-    }
-
-    if (!area || !area.activa) {
-      throw new BadRequestException(
-        'El área no existe o está inactiva',
-      );
-    }
-
-    const gruposPermitidos: Record<string, string[]> = {
-      'Tráfico': ['A', 'B', 'C'],
-      'Mantenimiento': ['A', 'B', 'C', 'D'],
-      'Administración': ['A'],
-      'Carga': ['A'],
-      'Rampa': ['A'],
-    };
-
-    const permitidos = gruposPermitidos[area.nombre];
-
-    if (!permitidos || !permitidos.includes(grupo)) {
-      throw new BadRequestException(
-        `El grupo ${grupo} no es válido para ${area.nombre}`,
-      );
-    }
+      await this.validarGrupoAerolinea(areaId, grupo);
     } else if (areaId || grupo) {
       throw new BadRequestException(
         'Este rol no requiere área ni grupo',
@@ -235,7 +210,85 @@ export class UsersService {
     return data;
   }
 
-  private validarCoordenadas(
+  private async buscarRolId(nombre: 'PASAJERO' | 'CONDUCTOR'): Promise<string> {
+    const { data: rol, error } = await this.supabaseService.client
+      .from('roles')
+      .select('id')
+      .eq('nombre', nombre)
+      .maybeSingle();
+
+    if (error || !rol) {
+      throw new InternalServerErrorException(`No se encontró el rol ${nombre}`);
+    }
+
+    return rol.id as string;
+  }
+
+  async buscarAreaActiva(areaId: string): Promise<{ id: string; nombre: string }> {
+    const { data: area, error } = await this.supabaseService.client
+      .from('areas')
+      .select('id, nombre, activa')
+      .eq('id', areaId)
+      .maybeSingle();
+
+    if (error) {
+      throw new InternalServerErrorException('Error al verificar el área');
+    }
+
+    if (!area || !area.activa) {
+      throw new BadRequestException('El área no existe o está inactiva');
+    }
+
+    return area;
+  }
+
+  async validarGrupoAerolinea(areaId?: string, grupo?: string) {
+    if (!areaId || !grupo) {
+      throw new BadRequestException('El área y el grupo son obligatorios para BOA');
+    }
+
+    const area = await this.buscarAreaActiva(areaId);
+
+    if (!GRUPOS_POR_AREA[area.nombre]?.includes(grupo)) {
+      throw new BadRequestException(`El grupo ${grupo} no es válido para ${area.nombre}`);
+    }
+  }
+
+  validarDatosConductor(
+    dto: { telefono?: string; tipo?: string; licencia_numero?: string; licencia_vence?: string },
+    vencimientoActual: string | null = null,
+  ) {
+    const telefono = dto.telefono?.trim();
+    const tipo = dto.tipo?.trim().toUpperCase();
+    const licenciaNumero = dto.licencia_numero?.trim();
+    const licenciaVence = dto.licencia_vence?.trim() || null;
+
+    if (!telefono || !tipo || !licenciaNumero) {
+      throw new BadRequestException(
+        'El teléfono, el tipo de vehículo y el número de licencia son obligatorios'
+      );
+    }
+
+    if (!(TIPOS_VEHICULO as readonly string[]).includes(tipo)) {
+      throw new BadRequestException(
+        'El tipo de vehículo debe ser Móvil, Bus, Vagoneta o Coaster'
+      );
+    }
+
+    if (licenciaVence && licenciaVence !== vencimientoActual) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(licenciaVence) || isNaN(Date.parse(licenciaVence))) {
+        throw new BadRequestException('La fecha de vencimiento de la licencia no es válida');
+      }
+
+      if (licenciaVence < fechaBolivia()) {
+        throw new BadRequestException('La licencia de conducir está vencida');
+      }
+    }
+
+    return { telefono, tipo, licencia_numero: licenciaNumero, licencia_vence: licenciaVence };
+  }
+
+  validarCoordenadas(
     latitud: unknown,
     longitud: unknown
   ): { latitud: number; longitud: number } | null {
@@ -264,26 +317,12 @@ export class UsersService {
   async createPassenger(dto: CreatePassengerDto) {
     const supabase = this.supabaseService.client;
 
-    const nombres = dto.nombres?.trim();
-    const apellidos = dto.apellidos?.trim();
-    const email = dto.email?.trim().toLowerCase();
-    const password = dto.password;
     const direccion = dto.direccion?.trim();
     const areaId = dto.area_id?.trim();
 
-    if (!nombres || !apellidos || !email || !direccion || !areaId) {
+    if (!dto.nombres?.trim() || !dto.apellidos?.trim() || !dto.email?.trim() || !direccion || !areaId) {
       throw new BadRequestException(
         'Los nombres, apellidos, correo, dirección y área son obligatorios'
-      );
-    }
-
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      throw new BadRequestException('Correo inválido');
-    }
-
-    if (typeof password !== 'string' || password.length < MINIMO_PASSWORD) {
-      throw new BadRequestException(
-        `La contraseña inicial (carnet) debe tener al menos ${MINIMO_PASSWORD} caracteres`
       );
     }
 
@@ -292,82 +331,21 @@ export class UsersService {
       dto.enlace_mapa?.trim() ||
       (coordenadas ? enlaceDesdeCoordenadas(coordenadas.latitud, coordenadas.longitud) : null);
 
-    const { data: rol, error: rolError } = await supabase
-      .from('roles')
-      .select('id')
-      .eq('nombre', 'PASAJERO')
-      .maybeSingle();
+    const rolId = await this.buscarRolId('PASAJERO');
+    const area = await this.buscarAreaActiva(areaId);
 
-    if (rolError || !rol) {
-      throw new InternalServerErrorException(
-        'No se encontró el rol PASAJERO'
-      );
-    }
+    const { usuario } = await this.createUser({
+      nombres: dto.nombres,
+      apellidos: dto.apellidos,
+      email: dto.email,
+      password: dto.password,
+      rol_id: rolId
+    }, { enviarBienvenida: false });
 
-    const { data: area, error: areaError } = await supabase
-      .from('areas')
-      .select('id, activa')
-      .eq('id', areaId)
-      .maybeSingle();
-
-    if (areaError) {
-      throw new InternalServerErrorException(
-        'No se pudo verificar el área'
-      );
-    }
-
-    if (!area || !area.activa) {
-      throw new BadRequestException(
-        'El área seleccionada no existe o está inactiva'
-      );
-    }
-
-    const { data: existente, error: consultaError } = await supabase
-      .from('usuarios')
-      .select('id')
-      .eq('email', email)
-      .maybeSingle();
-
-    if (consultaError) {
-      throw new InternalServerErrorException(
-        'Error al verificar el correo'
-      );
-    }
-
-    if (existente) {
-      throw new ConflictException(
-        'El correo ya está registrado'
-      );
-    }
-
-    let usuarioId: string | null = null;
-    let authUserId: string | null = null;
     let ubicacionId: string | null = null;
     let pasajeroId: string | null = null;
 
     try {
-      const resultado = await this.createUser({
-        nombres,
-        apellidos,
-        email,
-        password,
-        rol_id: rol.id
-      }, { enviarBienvenida: false });
-
-      usuarioId = resultado.usuario.id;
-
-      const { data: usuario, error: usuarioError } = await supabase
-        .from('usuarios')
-        .select('auth_user_id')
-        .eq('id', usuarioId)
-        .single();
-
-      if (usuarioError || !usuario?.auth_user_id) {
-        throw new Error('No se pudo recuperar la cuenta Auth');
-      }
-
-      authUserId = usuario.auth_user_id;
-
       const { data: ubicacion, error: ubicacionError } = await supabase
         .from('ubicaciones')
         .insert({
@@ -391,7 +369,7 @@ export class UsersService {
       const { data: pasajero, error: pasajeroError } = await supabase
         .from('pasajeros')
         .insert({
-          usuario_id: usuarioId,
+          usuario_id: usuario.id,
           ubicacion_id: ubicacionId,
           telefono: dto.telefono?.trim() || null,
           estado: 'ACTIVO'
@@ -407,13 +385,6 @@ export class UsersService {
 
       pasajeroId = pasajero.id;
 
-      const fechaInicio = new Intl.DateTimeFormat('en-CA', {
-        timeZone: 'America/La_Paz',
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit'
-      }).format(new Date());
-
       const { error: asignacionError } = await supabase
         .from('asignaciones_area')
         .insert({
@@ -421,7 +392,7 @@ export class UsersService {
           area_id: area.id,
           grupo: dto.grupo?.trim().toUpperCase() || null,
           cargo: dto.cargo?.trim() || null,
-          fecha_inicio: fechaInicio,
+          fecha_inicio: fechaBolivia(),
           fecha_fin: null
         });
 
@@ -429,12 +400,12 @@ export class UsersService {
         throw new Error(asignacionError.message);
       }
 
-      const correoEnviado = await this.enviarCorreoBienvenida(email);
+      const correoEnviado = await this.enviarCorreoBienvenida(usuario.email);
 
       return {
         mensaje: this.mensajeRegistro('Pasajero registrado correctamente.', correoEnviado),
         correo_enviado: correoEnviado,
-        usuario: resultado.usuario,
+        usuario,
         pasajero_id: pasajeroId
       };
 
@@ -459,26 +430,7 @@ export class UsersService {
         if (e) console.error('Error al revertir ubicación:', e);
       }
 
-      if (usuarioId) {
-        const { error: e } = await supabase
-          .from('usuarios')
-          .delete()
-          .eq('id', usuarioId);
-
-        if (e) console.error('Error al revertir usuario:', e);
-      }
-
-      if (authUserId) {
-        const { error: e } = await supabase.auth.admin
-          .deleteUser(authUserId);
-
-        if (e) console.error('Error al revertir Auth:', e);
-      }
-
-      if (error instanceof BadRequestException ||
-          error instanceof ConflictException) {
-        throw error;
-      }
+      await this.revertirUsuario(usuario.id);
 
       throw new InternalServerErrorException(
         'No se pudo completar el registro del pasajero'
@@ -489,50 +441,16 @@ export class UsersService {
   async createConductor(dto: CreateConductorDto) {
     const supabase = this.supabaseService.client;
 
-    const telefono = dto.telefono?.trim();
-    const tipo = dto.tipo?.trim().toUpperCase();
-    const licenciaNumero = dto.licencia_numero?.trim();
-    const licenciaVence = dto.licencia_vence?.trim() || null;
+    const datosConductor = this.validarDatosConductor(dto);
 
-    if (!telefono || !tipo || !licenciaNumero) {
-      throw new BadRequestException(
-        'El teléfono, el tipo de vehículo y el número de licencia son obligatorios'
-      );
-    }
-
-    if (!(TIPOS_VEHICULO as readonly string[]).includes(tipo)) {
-      throw new BadRequestException(
-        'El tipo de vehículo debe ser Móvil, Bus, Vagoneta o Coaster'
-      );
-    }
-
-    if (licenciaVence) {
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(licenciaVence) || isNaN(Date.parse(licenciaVence))) {
-        throw new BadRequestException('La fecha de vencimiento de la licencia no es válida');
-      }
-
-      const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/La_Paz' }).format(new Date());
-      if (licenciaVence < hoy) {
-        throw new BadRequestException('La licencia de conducir está vencida');
-      }
-    }
-
-    const { data: rol, error: rolError } = await supabase
-      .from('roles')
-      .select('id')
-      .eq('nombre', 'CONDUCTOR')
-      .maybeSingle();
-
-    if (rolError || !rol) {
-      throw new InternalServerErrorException('No se encontró el rol CONDUCTOR');
-    }
+    const rolId = await this.buscarRolId('CONDUCTOR');
 
     const resultado = await this.createUser({
       nombres: dto.nombres,
       apellidos: dto.apellidos,
       email: dto.email,
       password: dto.password,
-      rol_id: rol.id,
+      rol_id: rolId,
     }, { enviarBienvenida: false });
 
     const usuarioId = resultado.usuario.id;
@@ -541,10 +459,7 @@ export class UsersService {
       .from('conductores')
       .insert({
         usuario_id: usuarioId,
-        tipo,
-        telefono,
-        licencia_numero: licenciaNumero,
-        licencia_vence: licenciaVence,
+        ...datosConductor,
         activo: true,
       })
       .select('id')

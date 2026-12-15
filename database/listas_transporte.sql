@@ -12,6 +12,9 @@ create table if not exists public.listas_transporte (
   publicado_en   timestamptz
 );
 
+alter table public.listas_transporte
+  add column if not exists cambios text;
+
 create table if not exists public.lista_pasajeros (
   id          uuid primary key default gen_random_uuid(),
   lista_id    uuid not null references public.listas_transporte(id) on delete cascade,
@@ -29,5 +32,25 @@ create index if not exists idx_lista_pasajeros_lista
 
 alter table public.listas_transporte enable row level security;
 alter table public.lista_pasajeros   enable row level security;
+
+create table if not exists public.registros_servicio (
+  id            uuid primary key default gen_random_uuid(),
+  pasajero_id   uuid not null references public.pasajeros(id),
+  conductor_id  uuid not null references public.conductores(id),
+  sentido       varchar(10) not null check (sentido in ('RECOJO', 'SALIDA')),
+  fecha         date not null,
+  hora_inicio   time not null,
+  hora_fin      time not null,
+  placa         varchar(15),
+  numero_movil  varchar(10),
+  area_nombre   varchar(100),
+  direccion     text,
+  observaciones varchar(300),
+  firma         text not null,
+  firmado_en    timestamptz not null default now(),
+  unique (pasajero_id, fecha, sentido, hora_inicio)
+);
+
+alter table public.registros_servicio enable row level security;
 
 notify pgrst, 'reload schema';

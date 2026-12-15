@@ -22,7 +22,32 @@
           </span>
           <span class="ag-icon inicio-card__flecha" aria-hidden="true">arrow_forward</span>
         </button>
+        <button type="button" class="inicio-card" (click)="cambiarVista('cuentas')">
+          <span class="inicio-card__icono ag-icon" aria-hidden="true">manage_accounts</span>
+          <span class="inicio-card__texto">
+            <strong>Cuentas</strong>
+            <small>Busca, corrige o desactiva las cuentas registradas.</small>
+          </span>
+          <span class="ag-icon inicio-card__flecha" aria-hidden="true">arrow_forward</span>
+        </button>
+        <button type="button" class="inicio-card" (click)="cambiarVista('registros')">
+          <span class="inicio-card__icono ag-icon" aria-hidden="true">checklist</span>
+          <span class="inicio-card__texto">
+            <strong>Registros</strong>
+            <small>Revisa e imprime las hojas de servicio firmadas.</small>
+          </span>
+          <span class="ag-icon inicio-card__flecha" aria-hidden="true">arrow_forward</span>
+        </button>
       </div>
+    }
+
+    @if (vistaActual === 'cuentas') {
+      <app-cuentas-lista (editar)="editarCuenta($event)" />
+    }
+
+    @if (vistaActual === 'registros') {
+      <h2>Registros de servicio</h2>
+      <app-registro-servicio modo="hojas" />
     }
 
     @if (vistaActual === 'crear-cuenta') {
@@ -44,19 +69,21 @@
 
       <h2>
         @if (vistaActual === 'formulario-pasajero') {
-          Registrar pasajero
+          {{ editandoId ? 'Editar' : 'Registrar' }} pasajero
         } @else if (vistaActual === 'formulario-conductor') {
-          Registrar conductor
+          {{ editandoId ? 'Editar' : 'Registrar' }} conductor
         } @else if (tipoUsuario === 'ADMINISTRADORA') {
-          Registrar Administradora
+          {{ editandoId ? 'Editar' : 'Registrar' }} Administradora
         } @else {
-          Registrar Planificadora
+          {{ editandoId ? 'Editar' : 'Registrar' }} Planificadora
           {{ tipoUsuario === 'AEROLINEA' ? 'BOA' : 'AGAPEX' }}
         }
       </h2>
 
       <p>
-        @if (vistaActual === 'formulario-pasajero') {
+        @if (editandoId) {
+          Corrige los datos que cambiaron y guarda.
+        } @else if (vistaActual === 'formulario-pasajero') {
           Completa los datos personales, ubicación y área laboral.
         } @else if (vistaActual === 'formulario-conductor') {
           Completa sus datos personales, vehículo y licencia de conducir.
@@ -65,7 +92,7 @@
         }
       </p>
 
-      <form class="formulario-boa" (ngSubmit)="registrarFormulario()">
+      <form class="formulario-boa" (ngSubmit)="guardarFormulario()">
 
         <div class="formulario-grid">
 
@@ -96,6 +123,7 @@
               required>
           </div>
 
+          @if (!editandoId) {
           <div class="campo campo-completo">
             <label for="password">Contraseña inicial</label>
             <input id="password" name="password"
@@ -106,6 +134,7 @@
               autocomplete="new-password"
               required>
           </div>
+          }
 
           @if (vistaActual === 'formulario-usuario' && tipoUsuario === 'AEROLINEA') {
             <div class="campo">
@@ -216,8 +245,8 @@
         <div class="formulario-acciones">
 
           <button type="button" class="cancelar-btn" (click)="volverACuentas()"> Cancelar </button>
-          <button type="submit" class="registrar-btn">
-            {{ vistaActual === 'formulario-pasajero' ? 'Registrar pasajero' : vistaActual === 'formulario-conductor' ? 'Registrar conductor' : 'Registrar usuario' }}
+          <button type="submit" class="registrar-btn" [disabled]="guardando()">
+            {{ editandoId ? (guardando() ? 'Guardando...' : 'Guardar cambios') : vistaActual === 'formulario-pasajero' ? 'Registrar pasajero' : vistaActual === 'formulario-conductor' ? 'Registrar conductor' : 'Registrar usuario' }}
           </button>
         </div>
       </form>

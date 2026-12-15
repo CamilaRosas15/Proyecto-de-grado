@@ -1,0 +1,33 @@
+@use '../../listas/listas' as *;
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 20px;
+  margin-bottom: 18px;
+
+  .campo { width: 220px; }
+  .campo--buscar { flex: 1; min-width: 240px; }
+  .campo--buscar input { cursor: text; }
+  .limpiar { margin-bottom: 12px; }
+}
+
+.control--sin-icono select { padding-left: 14px; }
+.tabla-wrap { overflow-x: auto; }
+.correo { display: block; margin-top: 2px; color: var(--ag-text-muted); font-size: 13px; }
+.accion { text-align: right; white-space: nowrap; }
+.accion .link-btn { margin-left: 18px; font-size: 14px; }
+.link-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.link-btn--peligro { color: $error; }
+.badge--inactiva { background: #eef0f4; color: #475467; }
+.propia { margin-left: 18px; color: var(--ag-text-muted); font-size: 13px; }
+.conteo { margin: 14px 0 0; color: var(--ag-text-muted); font-size: 13px; }
+
+.solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

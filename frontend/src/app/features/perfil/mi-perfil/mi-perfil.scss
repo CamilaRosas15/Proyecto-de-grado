@@ -1,0 +1,53 @@
+@use '../../listas/listas' as *;
+
+:host { max-width: 760px; }
+
+h2 { margin: 0 0 16px; color: $navy; font-size: 18px; }
+
+.datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px 24px;
+  margin: 0;
+
+  dt { color: var(--ag-text-muted); font-size: 13px; }
+  dd { margin: 3px 0 0; color: $navy; font-weight: 600; overflow-wrap: anywhere; }
+}
+
+.nota { margin: 18px 0 0; color: var(--ag-text-muted); font-size: 13px; }
+
+.formulario {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 380px;
+}
+
+.formulario--ancho { max-width: none; }
+
+.control input { padding: 0 14px; cursor: text; }
+
+.guardar {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--ag-primary);
+  color: #ffffff;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:disabled { opacity: 0.6; cursor: not-allowed; }
+}
+
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}

@@ -137,6 +137,11 @@
   &:hover {
     background: #5c35b5;
   }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
 }
 
 @media (max-width: 700px) {

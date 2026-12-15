@@ -208,6 +208,12 @@
   min-height: calc(100vh - 58px);
 }
 
+@media print {
+  .ag-sidebar,
+  .ag-header { display: none; }
+  .ag-workspace { background: #ffffff; }
+}
+
 .ag-mobile {
   --header-de: #082b57;
   --header-a: #0d3d7a;
@@ -457,4 +463,12 @@
 .ag-sin-conexion {
   opacity: 0.45;
   filter: grayscale(1);
+}
+
+.ag-user-menu__panel .ag-user-menu__item--neutro { color: #142044; }
+
+.ag-perfil {
+  padding: 28px;
+
+  h1 { margin: 0 0 20px; color: #142044; font-size: 26px; }
 }

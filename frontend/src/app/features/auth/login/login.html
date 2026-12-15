@@ -63,7 +63,8 @@
 
       <form
         #form="ngForm"
-        (ngSubmit)="iniciarSesion(form)"
+        #formulario
+        (ngSubmit)="iniciarSesion(form, formulario)"
         class="login-form"
         novalidate
       >

@@ -8,6 +8,9 @@ import { UsersModule } from './users/users.module';
 import { AuthService } from './auth/auth.service';
 import { ListasModule } from './listas/listas.module';
 import { NotificacionesModule } from './notificaciones/notificaciones.module';
+import { RutasModule } from './rutas/rutas.module';
+import { RegistrosController } from './registros/registros.controller';
+import { RegistrosService } from './registros/registros.service';
 
 @Module({
   imports: [
@@ -17,8 +20,9 @@ import { NotificacionesModule } from './notificaciones/notificaciones.module';
     UsersModule,
     ListasModule,
     NotificacionesModule,
+    RutasModule,
   ],
-  controllers: [AppController, AuthController],
-  providers: [AppService,SupabaseService, AuthService],
+  controllers: [AppController, AuthController, RegistrosController],
+  providers: [AppService, SupabaseService, AuthService, RegistrosService],
 })
 export class AppModule {}

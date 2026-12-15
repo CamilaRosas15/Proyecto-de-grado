@@ -36,6 +36,8 @@
 .referencia { display: block; color: var(--ag-text-muted); font-size: 12px; }
 .mapa { color: var(--ag-primary); font-size: 12px; font-weight: 700; }
 .aviso { margin: 0 0 14px; }
+.cambios { margin: 4px 0 0; white-space: pre-line; }
+.acciones { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
 
 .enviar-btn {
   display: inline-flex;

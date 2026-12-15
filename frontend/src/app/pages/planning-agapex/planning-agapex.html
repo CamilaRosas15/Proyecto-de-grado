@@ -34,16 +34,37 @@
 
             <span class="accion-flecha">→</span>
           </button>
+
+          <button
+            type="button"
+            class="accion-card"
+            (click)="cambiarVista('rutas')">
+
+            <span class="accion-icono">⌖</span>
+
+            <span class="accion-texto">
+              <strong>Rutas (simulación)</strong>
+              <small>Compara estrategias de recojo hacia Viru Viru en el mapa.</small>
+            </span>
+
+            <span class="accion-flecha">→</span>
+          </button>
         </div>
       }
 
       @case ('listas-aerolinea') {
-        @for (id of [listaAbierta()]; track id) {
+        @for (lista of [listaAbierta()]; track lista) {
           <app-listas-consulta
             modo="agapex"
-            [listaInicialId]="id"
+            [listaInicialId]="lista.id"
             (volver)="cambiarVista('inicio')" />
         }
+      }
+
+      @case ('rutas') {
+        <h1>Rutas de recojo</h1>
+        <p>Así se agrupan y ordenan los pasajeros según la estrategia elegida.</p>
+        <app-mapa-ruta />
       }
     }
   </div>
