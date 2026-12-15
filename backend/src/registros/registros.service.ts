@@ -1,6 +1,7 @@
 import {BadRequestException,ConflictException,Injectable,InternalServerErrorException,} from '@nestjs/common';
 import { SupabaseService } from '../supabase/supabase.service';
 import { CuentasService } from '../users/cuentas.service';
+import { fechaBolivia } from '../users/users.service';
 
 export class CreateRegistroDto {
   conductor_id!: string;
@@ -16,8 +17,16 @@ export class CreateRegistroDto {
 
 const MAXIMO_FIRMA = 90000;
 const MAXIMO_HISTORIAL = 50;
+const MAXIMO_DIAS = 31;
+const FILAS_POR_CONSULTA = 200;
 const CODIGO_REPETIDO = '23505';
 const UN_DIA = 24 * 60 * 60 * 1000;
+const FORMATO_FECHA = /^\d{4}-\d{2}-\d{2}$/;
+const CABECERA = `
+  sentido, fecha, hora_inicio, hora_fin, placa, numero_movil, conductor_id,
+  conductores ( usuarios ( nombres, apellidos ) )
+`;
+const DETALLE = 'id, area_nombre, direccion, observaciones, firma, firmado_en';
 
 @Injectable()
 export class RegistrosService {
@@ -36,18 +45,14 @@ export class RegistrosService {
     this.verificar(error, 'No se pudieron obtener los conductores');
 
     return (data ?? [])
-      .map((c: any) => ({ id: c.id as string, nombre: this.nombreConductor(c) }))
+      .map((c: any) => ({ id: c.id as string, nombre: this.nombreCompleto(c) }))
       .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
   }
 
   async listar(usuarioId: string) {
     const { data, error } = await this.supabaseService.client
       .from('registros_servicio')
-      .select(`
-        id, sentido, fecha, hora_inicio, hora_fin, placa, numero_movil,
-        area_nombre, direccion, observaciones, firma, firmado_en,
-        conductores ( usuarios ( nombres, apellidos ) )
-      `)
+      .select(`${CABECERA}, ${DETALLE}`)
       .eq('pasajero_id', await this.buscarPasajeroId(usuarioId))
       .order('fecha', { ascending: false })
       .order('hora_inicio', { ascending: false })
@@ -55,12 +60,109 @@ export class RegistrosService {
 
     this.verificar(error, 'No se pudieron obtener tus registros');
 
-    return (data ?? []).map(({ conductores, ...registro }: any) => ({
-      ...registro,
+    return (data ?? []).map((registro: any) => ({
+      ...this.leerCabecera(registro),
+      ...this.leerDetalle(registro),
+    }));
+  }
+
+  async listarViajes(usuarioId: string) {
+    const pasajeroId = await this.buscarPasajeroId(usuarioId);
+    const { data, error } = await this.supabaseService.client
+      .from('registros_servicio')
+      .select(`${CABECERA}, pasajero_id`)
+      .gte('fecha', fechaBolivia(1))
+      .order('fecha', { ascending: false })
+      .order('hora_inicio', { ascending: false });
+
+    this.verificar(error, 'No se pudieron obtener los viajes');
+
+    return this.agruparPorViaje(data ?? [])
+      .filter(viaje => !viaje.registros.some(r => r.pasajero_id === pasajeroId))
+      .map(viaje => viaje.cabecera);
+  }
+
+  async listarHojas(desde = fechaBolivia(), hasta = desde) {
+    this.validarPeriodo(desde, hasta);
+
+    return this.agruparPorViaje(await this.buscarPorPeriodo(desde, hasta)).map(({ cabecera, registros }) => ({
+      ...cabecera,
+      firmas: registros.map(r => ({ ...this.leerDetalle(r), pasajero: this.nombreCompleto(r.pasajeros) })),
+    }));
+  }
+
+  private validarPeriodo(desde: string, hasta: string) {
+    this.validarFecha(desde);
+    this.validarFecha(hasta);
+
+    if (desde > hasta) {
+      throw new BadRequestException('La fecha "Desde" no puede ser posterior a "Hasta"');
+    }
+
+    if ((Date.parse(hasta) - Date.parse(desde)) / UN_DIA >= MAXIMO_DIAS) {
+      throw new BadRequestException(`Elige un período de hasta ${MAXIMO_DIAS} días`);
+    }
+  }
+
+  private validarFecha(fecha: string | undefined) {
+    if (!FORMATO_FECHA.test(fecha ?? '') || isNaN(Date.parse(fecha!))) {
+      throw new BadRequestException('La fecha no es válida');
+    }
+  }
+
+  private async buscarPorPeriodo(desde: string, hasta: string): Promise<any[]> {
+    const registros: any[] = [];
+    let recibidos: number;
+
+    do {
+      const { data, error } = await this.supabaseService.client
+        .from('registros_servicio')
+        .select(`${CABECERA}, ${DETALLE}, pasajeros ( usuarios ( nombres, apellidos ) )`)
+        .gte('fecha', desde)
+        .lte('fecha', hasta)
+        .order('fecha')
+        .order('hora_inicio')
+        .order('firmado_en')
+        .order('id')
+        .range(registros.length, registros.length + FILAS_POR_CONSULTA - 1);
+
+      this.verificar(error, 'No se pudieron obtener las hojas de servicio');
+      recibidos = data?.length ?? 0;
+      registros.push(...(data ?? []));
+    } while (recibidos === FILAS_POR_CONSULTA);
+
+    return registros;
+  }
+
+  private agruparPorViaje(registros: any[]) {
+    const viajes = new Map<string, { cabecera: ReturnType<RegistrosService['leerCabecera']>; registros: any[] }>();
+
+    for (const registro of registros) {
+      const cabecera = this.leerCabecera(registro);
+      const clave = JSON.stringify(cabecera);
+      const viaje = viajes.get(clave) ?? { cabecera, registros: [] };
+      viaje.registros.push(registro);
+      viajes.set(clave, viaje);
+    }
+
+    return [...viajes.values()];
+  }
+
+  private leerCabecera(registro: any) {
+    return {
+      sentido: registro.sentido,
+      fecha: registro.fecha,
       hora_inicio: registro.hora_inicio.slice(0, 5),
       hora_fin: registro.hora_fin.slice(0, 5),
-      conductor: this.nombreConductor(conductores),
-    }));
+      placa: registro.placa,
+      numero_movil: registro.numero_movil,
+      conductor_id: registro.conductor_id,
+      conductor: this.nombreCompleto(registro.conductores),
+    };
+  }
+
+  private leerDetalle({ id, area_nombre, direccion, observaciones, firma, firmado_en }: any) {
+    return { id, area_nombre, direccion, observaciones, firma, firmado_en };
   }
 
   async crear(usuarioId: string, dto: CreateRegistroDto) {
@@ -101,9 +203,7 @@ export class RegistrosService {
       throw new BadRequestException('Indica si fue recojo o salida');
     }
 
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha ?? '') || isNaN(Date.parse(fecha))) {
-      throw new BadRequestException('La fecha no es válida');
-    }
+    this.validarFecha(fecha);
 
     if (!hora.test(dto.hora_inicio ?? '') || !hora.test(dto.hora_fin ?? '')) {
       throw new BadRequestException('Indica la hora de inicio y la hora de fin');
@@ -167,8 +267,8 @@ export class RegistrosService {
     return data.id as string;
   }
 
-  private nombreConductor(conductor: any): string {
-    const usuario = Array.isArray(conductor?.usuarios) ? conductor.usuarios[0] : conductor?.usuarios;
+  private nombreCompleto(persona: any): string {
+    const usuario = Array.isArray(persona?.usuarios) ? persona.usuarios[0] : persona?.usuarios;
     return `${usuario?.nombres ?? ''} ${usuario?.apellidos ?? ''}`.trim();
   }
 

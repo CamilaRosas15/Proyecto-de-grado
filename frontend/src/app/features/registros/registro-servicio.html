@@ -1,3 +1,29 @@
+@if (modo === 'hojas') {
+  <form class="filtros" (ngSubmit)="cargar()">
+    <label class="campo">
+      <span class="campo__label">Desde</span>
+      <span class="control"><input type="date" name="desde" required [max]="hoy" [(ngModel)]="desde" /></span>
+    </label>
+    <label class="campo">
+      <span class="campo__label">Hasta</span>
+      <span class="control"><input type="date" name="hasta" required [max]="hoy" [(ngModel)]="hasta" /></span>
+    </label>
+    <button type="submit" class="guardar guardar--claro" [disabled]="cargando() || !desde() || !hasta()">Buscar</button>
+    <label class="campo">
+      <span class="campo__label">Conductor</span>
+      <span class="control">
+        <select name="filtroConductor" [(ngModel)]="filtroConductor">
+          <option value="">Todos</option>
+          @for (c of conductoresConHojas(); track c.id) {
+            <option [value]="c.id">{{ c.nombre }}</option>
+          }
+        </select>
+      </span>
+    </label>
+    <button type="button" class="guardar" [disabled]="cargando() || !!error() || !hojasVisibles().length" (click)="imprimir()">Guardar PDF</button>
+  </form>
+}
+
 @if (!modo) {
   <ng-container *ngTemplateOutlet="sinDatos" />
 } @else if (cargando()) {
@@ -7,7 +33,46 @@
     {{ error() }}
     <button type="button" class="link-btn" (click)="cargar()">Reintentar</button>
   </div>
+} @else if (modo === 'hojas') {
+  <p class="subtitulo">
+    Del {{ formatearFecha(periodo().desde) }} al {{ formatearFecha(periodo().hasta) }} ·
+    <strong>Servicios: {{ hojasVisibles().length }}</strong> · <strong>Firmas: {{ totalFirmas() }}</strong>
+  </p>
+  @for (h of hojasVisibles(); track $index) {
+    <article class="paso hoja">
+      <h3>Registro de servicio de transporte de personal</h3>
+      <dl>
+        <div><dt>Fecha</dt><dd>{{ formatearFecha(h.fecha) }}</dd></div>
+        <div><dt>Servicio</dt><dd>{{ nombreSentido(h) }}</dd></div>
+        <div><dt>Hora</dt><dd>{{ h.hora_inicio }} a {{ h.hora_fin }}</dd></div>
+        <div><dt>Conductor</dt><dd>{{ h.conductor }}</dd></div>
+        <div><dt>Placa</dt><dd>{{ h.placa || '—' }}</dd></div>
+        <div><dt>N° de móvil</dt><dd>{{ h.numero_movil || '—' }}</dd></div>
+      </dl>
+      <div class="tabla-wrap">
+        <table class="tabla">
+          <thead><tr><th>N°</th><th>Nombres y apellidos</th><th>Área</th><th>Dirección</th><th>Observaciones</th><th>Firma</th></tr></thead>
+          <tbody>
+            @for (f of h.firmas; track f.id) {
+              <tr>
+                <td>{{ $index + 1 }}</td>
+                <td>{{ f.pasajero }}</td>
+                <td>{{ f.area_nombre || '—' }}</td>
+                <td>{{ f.direccion || '—' }}</td>
+                <td>{{ f.observaciones || '—' }}</td>
+                <td><img [src]="f.firma" [alt]="'Firma de ' + f.pasajero" /></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="hoja__firmas"><span>Firma del conductor</span><span>Firma del responsable</span></div>
+    </article>
+  } @empty {
+    <div class="estado">No hay servicios registrados en este período.</div>
+  }
 } @else if (modo === 'historial') {
+  <a class="guardar" routerLink="/passenger/registrar">Registrar servicio</a>
   @for (r of historial(); track r.id) {
     <article class="paso registro">
       <header>
@@ -15,7 +80,7 @@
         <span class="badge badge--enviada">Firmado</span>
       </header>
       <dl>
-        <div><dt>Servicio</dt><dd>{{ r.sentido === 'RECOJO' ? 'Recojo' : 'Salida' }} · {{ r.hora_inicio }} a {{ r.hora_fin }}</dd></div>
+        <div><dt>Servicio</dt><dd>{{ nombreSentido(r) }} · {{ r.hora_inicio }} a {{ r.hora_fin }}</dd></div>
         <div><dt>Conductor</dt><dd>{{ r.conductor }}</dd></div>
         <div><dt>Placa y móvil</dt><dd>{{ r.placa || '—' }}{{ r.numero_movil ? ' · N° ' + r.numero_movil : '' }}</dd></div>
         <div><dt>Área</dt><dd>{{ r.area_nombre || '—' }}</dd></div>
@@ -29,14 +94,41 @@
   } @empty {
     <ng-container *ngTemplateOutlet="sinDatos" />
   }
+} @else if (eligiendo()) {
+  <p class="subtitulo">¿Fuiste en alguno de estos viajes? Elige el tuyo y solo firma.</p>
+  @for (v of viajes(); track $index) {
+    <article class="paso registro">
+      <header>
+        <strong>{{ v.conductor }}</strong>
+        <span class="badge badge--borrador">{{ nombreSentido(v) }}</span>
+      </header>
+      <dl>
+        <div><dt>Fecha</dt><dd>{{ formatearFecha(v.fecha) }}</dd></div>
+        <div><dt>Hora</dt><dd>{{ v.hora_inicio }} a {{ v.hora_fin }}</dd></div>
+        <div><dt>Placa y móvil</dt><dd>{{ v.placa || '—' }}{{ v.numero_movil ? ' · N° ' + v.numero_movil : '' }}</dd></div>
+      </dl>
+      <button type="button" class="guardar" (click)="elegirViaje(v)">Yo también fui en este</button>
+    </article>
+  }
+  <button type="button" class="guardar guardar--claro" (click)="elegirViaje(null)">Registrar otro viaje</button>
 } @else if (perfil(); as p) {
+  @if (viajes().length) {
+    <button type="button" class="volver-btn" (click)="volverAViajes()">← Ver los viajes</button>
+  }
   <form class="paso" (ngSubmit)="guardar()">
     <dl>
       <div><dt>Nombre</dt><dd>{{ p.nombres }} {{ p.apellidos }}</dd></div>
       <div><dt>Área</dt><dd>{{ p.area_nombre || '—' }}</dd></div>
       <div><dt>Dirección</dt><dd>{{ p.pasajero?.direccion || '—' }}</dd></div>
+      @if (viaje(); as v) {
+        <div><dt>Conductor</dt><dd>{{ v.conductor }}</dd></div>
+        <div><dt>Servicio</dt><dd>{{ nombreSentido(v) }} · {{ formatearFecha(v.fecha) }}</dd></div>
+        <div><dt>Hora</dt><dd>{{ v.hora_inicio }} a {{ v.hora_fin }}</dd></div>
+        <div><dt>Placa y móvil</dt><dd>{{ v.placa || '—' }}{{ v.numero_movil ? ' · N° ' + v.numero_movil : '' }}</dd></div>
+      }
     </dl>
 
+    @if (!viaje()) {
     <div class="sentido" role="group" aria-label="Tipo de servicio">
       <button type="button" [class.activo]="sentido() === 'RECOJO'" [attr.aria-pressed]="sentido() === 'RECOJO'" (click)="sentido.set('RECOJO')">
         Recojo<small>De mi casa al trabajo</small>
@@ -45,8 +137,10 @@
         Salida<small>Del trabajo a mi casa</small>
       </button>
     </div>
+    }
 
     <div class="campos">
+      @if (!viaje()) {
       <label class="campo campo--ancho">
         <span class="campo__label">Fecha <span class="req">*</span></span>
         <span class="control"><input type="date" name="fecha" [max]="hoy" [(ngModel)]="fecha" /></span>
@@ -78,6 +172,7 @@
         <span class="campo__label">N° de móvil</span>
         <span class="control"><input type="text" name="movil" maxlength="10" inputmode="numeric" placeholder="10" [(ngModel)]="numeroMovil" /></span>
       </label>
+      }
       <label class="campo campo--ancho">
         <span class="campo__label">Observaciones</span>
         <span class="control"><input type="text" name="observaciones" maxlength="300" placeholder="Opcional" [(ngModel)]="observaciones" /></span>

@@ -208,6 +208,12 @@
   min-height: calc(100vh - 58px);
 }
 
+@media print {
+  .ag-sidebar,
+  .ag-header { display: none; }
+  .ag-workspace { background: #ffffff; }
+}
+
 .ag-mobile {
   --header-de: #082b57;
   --header-a: #0d3d7a;

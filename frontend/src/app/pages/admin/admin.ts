@@ -4,10 +4,11 @@ import { FormsModule } from '@angular/forms';
 import { Modal } from '../../core/services/modal';
 import { CuentaDetalle, Cuentas, RutaRegistro, VEHICULO_LABEL } from '../../core/services/cuentas';
 import { ListasTransporte } from '../../core/services/listas-transporte';
+import { RegistroServicio } from '../../features/registros/registro-servicio';
 import { CuentasLista } from '../../features/cuentas/cuentas-lista/cuentas-lista';
 
 type VistaFormulario = 'formulario-usuario' | 'formulario-pasajero' | 'formulario-conductor';
-type Vista = 'inicio' | 'crear-cuenta' | 'cuentas' | VistaFormulario;
+type Vista = 'inicio' | 'crear-cuenta' | 'cuentas' | 'registros' | VistaFormulario;
 type TipoUsuario = 'AEROLINEA' | 'AGAPEX' | 'ADMINISTRADORA';
 
 const ROL_POR_TIPO: Record<TipoUsuario, string> = {
@@ -57,7 +58,7 @@ export function leerCoordenadas(
 @Component({
   selector: 'app-admin',
   standalone: true,
-  imports: [AgUi, FormsModule, CuentasLista],
+  imports: [AgUi, FormsModule, CuentasLista, RegistroServicio],
   templateUrl: './admin.html',
   styleUrl: './admin.scss'
 })
@@ -118,13 +119,18 @@ export class Admin {
       label: 'Cuentas',
       icon: '☰',
       route: 'cuentas'
+    },
+    {
+      label: 'Registros',
+      icon: '✎',
+      route: 'registros'
     }
   ];
 
   cambiarVista(vista: string) {
-    if (vista === 'inicio' || vista === 'crear-cuenta' || vista === 'cuentas') {
+    if (this.desktopNavItems.some(item => item.route === vista)) {
       this.editandoId = null;
-      this.vistaActual = vista;
+      this.vistaActual = vista as Vista;
     }
   }
 

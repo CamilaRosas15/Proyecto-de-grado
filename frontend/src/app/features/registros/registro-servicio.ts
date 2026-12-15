@@ -1,22 +1,23 @@
-import { Component, ElementRef, Input, OnChanges, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, Input, OnChanges, computed, inject, signal, viewChild } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Cuentas, Perfil } from '../../core/services/cuentas';
 import { ListasTransporte, fechaIso, formatearFecha } from '../../core/services/listas-transporte';
 import { Modal } from '../../core/services/modal';
-import { Registro, Registros, SentidoRegistro } from '../../core/services/registros';
+import { Hoja, Registro, Registros, SentidoRegistro, Viaje } from '../../core/services/registros';
 
-export type ModoRegistro = 'formulario' | 'historial';
+export type ModoRegistro = 'formulario' | 'historial' | 'hojas';
 
 const TRAZO_MINIMO = 60;
 
 @Component({
   selector: 'app-registro-servicio',
   standalone: true,
-  imports: [FormsModule, NgTemplateOutlet],
+  imports: [FormsModule, NgTemplateOutlet, RouterLink],
   templateUrl: './registro-servicio.html',
   styleUrl: './registro-servicio.scss',
+  host: { '[class.ancho]': "modo === 'hojas'" },
 })
 export class RegistroServicio implements OnChanges {
   private readonly registros = inject(Registros);
@@ -33,8 +34,26 @@ export class RegistroServicio implements OnChanges {
   readonly historial = signal<Registro[]>([]);
   readonly conductores = signal<{ id: string; nombre: string }[]>([]);
   readonly perfil = signal<Perfil | null>(null);
+  readonly viajes = signal<Viaje[]>([]);
+  readonly viaje = signal<Viaje | null>(null);
+  readonly eligiendo = signal(false);
+  readonly hojas = signal<Hoja[]>([]);
+  readonly filtroConductor = signal('');
+
+  readonly conductoresConHojas = computed(() =>
+    [...new Map(this.hojas().map(h => [h.conductor_id, h.conductor]))].map(([id, nombre]) => ({ id, nombre }))
+  );
+
+  readonly hojasVisibles = computed(() =>
+    this.hojas().filter(h => !this.filtroConductor() || h.conductor_id === this.filtroConductor())
+  );
+
+  readonly totalFirmas = computed(() => this.hojasVisibles().reduce((total, h) => total + h.firmas.length, 0));
 
   readonly hoy = fechaIso();
+  readonly desde = signal(`${this.hoy.slice(0, 8)}01`);
+  readonly hasta = signal(this.hoy);
+  readonly periodo = signal({ desde: '', hasta: '' });
   readonly sentido = signal<SentidoRegistro>('RECOJO');
   readonly fecha = signal(this.hoy);
   readonly horaInicio = signal('');
@@ -46,6 +65,10 @@ export class RegistroServicio implements OnChanges {
   readonly trazo = signal(0);
 
   readonly formatearFecha = formatearFecha;
+
+  nombreSentido(viaje: { sentido: SentidoRegistro }): string {
+    return viaje.sentido === 'RECOJO' ? 'Recojo' : 'Salida';
+  }
 
   private ultimoPunto: { x: number; y: number } | null = null;
 
@@ -62,16 +85,58 @@ export class RegistroServicio implements OnChanges {
     try {
       if (this.modo === 'historial') {
         this.historial.set(await this.registros.listar());
+      } else if (this.modo === 'hojas') {
+        await this.cargarHojas();
       } else {
-        const [perfil, conductores] = await Promise.all([this.cuentas.miPerfil(), this.registros.conductores()]);
+        const [perfil, conductores, viajes] = await Promise.all([
+          this.cuentas.miPerfil(),
+          this.registros.conductores(),
+          this.registros.viajes(),
+        ]);
         this.perfil.set(perfil);
         this.conductores.set(conductores);
+        this.viajes.set(viajes);
+        this.llenarViaje(null);
+        this.eligiendo.set(viajes.length > 0);
       }
     } catch (error) {
       this.error.set(ListasTransporte.mensajeError(error, 'No se pudieron cargar los datos.'));
     } finally {
       this.cargando.set(false);
     }
+  }
+
+  private async cargarHojas(): Promise<void> {
+    const periodo = { desde: this.desde(), hasta: this.hasta() };
+    this.hojas.set(await this.registros.hojas(periodo.desde, periodo.hasta));
+    this.periodo.set(periodo);
+    this.filtroConductor.set('');
+  }
+
+  imprimir(): void {
+    window.print();
+  }
+
+  elegirViaje(viaje: Viaje | null): void {
+    this.llenarViaje(viaje);
+    this.eligiendo.set(false);
+  }
+
+  volverAViajes(): void {
+    this.trazo.set(0);
+    this.eligiendo.set(true);
+  }
+
+  private llenarViaje(viaje: Viaje | null): void {
+    this.viaje.set(viaje);
+    this.sentido.set(viaje?.sentido ?? 'RECOJO');
+    this.fecha.set(viaje?.fecha ?? this.hoy);
+    this.horaInicio.set(viaje?.hora_inicio ?? '');
+    this.horaFin.set(viaje?.hora_fin ?? '');
+    this.conductorId.set(viaje?.conductor_id ?? '');
+    this.placa.set(viaje?.placa ?? '');
+    this.numeroMovil.set(viaje?.numero_movil ?? '');
+    this.observaciones.set('');
   }
 
   empezarTrazo(evento: PointerEvent): void {
@@ -130,9 +195,6 @@ export class RegistroServicio implements OnChanges {
         firma: this.lienzo()!.nativeElement.toDataURL('image/png'),
       });
       this.modal.exito(mensaje, 'Servicio registrado');
-      this.horaInicio.set('');
-      this.horaFin.set('');
-      this.observaciones.set('');
       await this.router.navigateByUrl('/passenger/servicios');
     } catch (error) {
       this.modal.error(ListasTransporte.mensajeError(error, 'No se pudo guardar el registro.'));

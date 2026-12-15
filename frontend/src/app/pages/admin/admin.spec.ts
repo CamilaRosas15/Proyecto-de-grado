@@ -26,8 +26,8 @@ describe('Admin (unitarias)', () => {
     expect(admin.vistaActual).toBe('inicio');
   });
 
-  it('2. el menú lateral tiene "Inicio", "Crear cuenta" y "Cuentas"', () => {
-    expect(admin.desktopNavItems.map(item => item.route)).toEqual(['inicio', 'crear-cuenta', 'cuentas']);
+  it('2. el menú lateral tiene "Inicio", "Crear cuenta", "Cuentas" y "Registros"', () => {
+    expect(admin.desktopNavItems.map(item => item.route)).toEqual(['inicio', 'crear-cuenta', 'cuentas', 'registros']);
     expect(admin.desktopNavItems[0].label).toBe('Inicio');
   });
 

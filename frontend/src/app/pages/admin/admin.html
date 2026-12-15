@@ -30,11 +30,24 @@
           </span>
           <span class="ag-icon inicio-card__flecha" aria-hidden="true">arrow_forward</span>
         </button>
+        <button type="button" class="inicio-card" (click)="cambiarVista('registros')">
+          <span class="inicio-card__icono ag-icon" aria-hidden="true">checklist</span>
+          <span class="inicio-card__texto">
+            <strong>Registros</strong>
+            <small>Revisa e imprime las hojas de servicio firmadas.</small>
+          </span>
+          <span class="ag-icon inicio-card__flecha" aria-hidden="true">arrow_forward</span>
+        </button>
       </div>
     }
 
     @if (vistaActual === 'cuentas') {
       <app-cuentas-lista (editar)="editarCuenta($event)" />
+    }
+
+    @if (vistaActual === 'registros') {
+      <h2>Registros de servicio</h2>
+      <app-registro-servicio modo="hojas" />
     }
 
     @if (vistaActual === 'crear-cuenta') {

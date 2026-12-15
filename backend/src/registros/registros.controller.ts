@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, Post } from '@nestjs/common';
+import { Body, Controller, Get, Headers, Post, Query } from '@nestjs/common';
 import { AuthService } from '../auth/auth.service';
 import { CreateRegistroDto, RegistrosService } from './registros.service';
 
@@ -13,6 +13,26 @@ export class RegistrosController {
   async conductores(@Headers('authorization') authorization: string) {
     await this.exigirPasajero(authorization);
     return this.registrosService.listarConductores();
+  }
+
+  @Get('viajes')
+  async viajes(@Headers('authorization') authorization: string) {
+    const usuario = await this.exigirPasajero(authorization);
+    return this.registrosService.listarViajes(usuario.id);
+  }
+
+  @Get('hojas')
+  async hojas(
+    @Headers('authorization') authorization: string,
+    @Query('desde') desde?: string,
+    @Query('hasta') hasta?: string,
+  ) {
+    await this.authService.exigirRol(
+      authorization,
+      ['ADMINISTRADORA'],
+      'Solo la administradora puede ver las hojas de servicio',
+    );
+    return this.registrosService.listarHojas(desde, hasta);
   }
 
   @Get()
