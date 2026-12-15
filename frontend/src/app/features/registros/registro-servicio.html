@@ -1,0 +1,109 @@
+@if (!modo) {
+  <ng-container *ngTemplateOutlet="sinDatos" />
+} @else if (cargando()) {
+  <div class="estado">Cargando...</div>
+} @else if (error()) {
+  <div class="estado estado--error">
+    {{ error() }}
+    <button type="button" class="link-btn" (click)="cargar()">Reintentar</button>
+  </div>
+} @else if (modo === 'historial') {
+  @for (r of historial(); track r.id) {
+    <article class="paso registro">
+      <header>
+        <strong>{{ formatearFecha(r.fecha) }}</strong>
+        <span class="badge badge--enviada">Firmado</span>
+      </header>
+      <dl>
+        <div><dt>Servicio</dt><dd>{{ r.sentido === 'RECOJO' ? 'Recojo' : 'Salida' }} · {{ r.hora_inicio }} a {{ r.hora_fin }}</dd></div>
+        <div><dt>Conductor</dt><dd>{{ r.conductor }}</dd></div>
+        <div><dt>Placa y móvil</dt><dd>{{ r.placa || '—' }}{{ r.numero_movil ? ' · N° ' + r.numero_movil : '' }}</dd></div>
+        <div><dt>Área</dt><dd>{{ r.area_nombre || '—' }}</dd></div>
+        <div><dt>Dirección</dt><dd>{{ r.direccion || '—' }}</dd></div>
+        @if (r.observaciones) {
+          <div><dt>Observaciones</dt><dd>{{ r.observaciones }}</dd></div>
+        }
+      </dl>
+      <img class="firma" [src]="r.firma" alt="Tu firma" />
+    </article>
+  } @empty {
+    <ng-container *ngTemplateOutlet="sinDatos" />
+  }
+} @else if (perfil(); as p) {
+  <form class="paso" (ngSubmit)="guardar()">
+    <dl>
+      <div><dt>Nombre</dt><dd>{{ p.nombres }} {{ p.apellidos }}</dd></div>
+      <div><dt>Área</dt><dd>{{ p.area_nombre || '—' }}</dd></div>
+      <div><dt>Dirección</dt><dd>{{ p.pasajero?.direccion || '—' }}</dd></div>
+    </dl>
+
+    <div class="sentido" role="group" aria-label="Tipo de servicio">
+      <button type="button" [class.activo]="sentido() === 'RECOJO'" [attr.aria-pressed]="sentido() === 'RECOJO'" (click)="sentido.set('RECOJO')">
+        Recojo<small>De mi casa al trabajo</small>
+      </button>
+      <button type="button" [class.activo]="sentido() === 'SALIDA'" [attr.aria-pressed]="sentido() === 'SALIDA'" (click)="sentido.set('SALIDA')">
+        Salida<small>Del trabajo a mi casa</small>
+      </button>
+    </div>
+
+    <div class="campos">
+      <label class="campo campo--ancho">
+        <span class="campo__label">Fecha <span class="req">*</span></span>
+        <span class="control"><input type="date" name="fecha" [max]="hoy" [(ngModel)]="fecha" /></span>
+      </label>
+      <label class="campo">
+        <span class="campo__label">Hora de inicio <span class="req">*</span></span>
+        <span class="control"><input type="time" name="inicio" [(ngModel)]="horaInicio" /></span>
+      </label>
+      <label class="campo">
+        <span class="campo__label">Hora de fin <span class="req">*</span></span>
+        <span class="control"><input type="time" name="fin" [(ngModel)]="horaFin" /></span>
+      </label>
+      <label class="campo campo--ancho">
+        <span class="campo__label">Conductor <span class="req">*</span></span>
+        <span class="control">
+          <select name="conductor" [(ngModel)]="conductorId">
+            <option value="">¿Quién te llevó?</option>
+            @for (c of conductores(); track c.id) {
+              <option [value]="c.id">{{ c.nombre }}</option>
+            }
+          </select>
+        </span>
+      </label>
+      <label class="campo">
+        <span class="campo__label">Placa</span>
+        <span class="control"><input type="text" name="placa" maxlength="15" placeholder="1234-ABC" [(ngModel)]="placa" /></span>
+      </label>
+      <label class="campo">
+        <span class="campo__label">N° de móvil</span>
+        <span class="control"><input type="text" name="movil" maxlength="10" inputmode="numeric" placeholder="10" [(ngModel)]="numeroMovil" /></span>
+      </label>
+      <label class="campo campo--ancho">
+        <span class="campo__label">Observaciones</span>
+        <span class="control"><input type="text" name="observaciones" maxlength="300" placeholder="Opcional" [(ngModel)]="observaciones" /></span>
+      </label>
+    </div>
+
+    <div class="firma-titulo">
+      <span class="campo__label">Tu firma <span class="req">*</span></span>
+      <button type="button" class="link-btn" [disabled]="trazo() === 0" (click)="borrarFirma()">Borrar</button>
+    </div>
+    <canvas
+      #lienzo
+      class="firma"
+      width="600"
+      height="220"
+      aria-label="Recuadro para firmar con el dedo"
+      (pointerdown)="empezarTrazo($event)"
+      (pointermove)="seguirTrazo($event)"
+      (pointerup)="terminarTrazo()"
+      (pointercancel)="terminarTrazo()"></canvas>
+    <p class="campo__ayuda">Firma con el dedo. Después de registrar no podrás modificarlo.</p>
+
+    <button type="submit" class="guardar" [disabled]="guardando()">
+      {{ guardando() ? 'Guardando...' : 'Firmar y registrar' }}
+    </button>
+  </form>
+}
+
+<ng-template #sinDatos><ng-content /></ng-template>

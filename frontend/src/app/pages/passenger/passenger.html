@@ -19,11 +19,13 @@
       } @else if (esPerfil()) {
         <app-mi-perfil />
       } @else {
-        <div class="vacio">
-          <span class="vacio__icono ag-icon" aria-hidden="true">{{ s.icono }}</span>
-          <strong>{{ s.vacio }}</strong>
-          <p>{{ s.detalle }}</p>
-        </div>
+        <app-registro-servicio [modo]="s.registro ?? null">
+          <div class="vacio">
+            <span class="vacio__icono ag-icon" aria-hidden="true">{{ s.icono }}</span>
+            <strong>{{ s.vacio }}</strong>
+            <p>{{ s.detalle }}</p>
+          </div>
+        </app-registro-servicio>
       }
     } @else {
       <div class="opciones">

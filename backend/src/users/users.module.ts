@@ -10,6 +10,6 @@ import { AuthService } from '../auth/auth.service';
   imports: [NotificacionesModule],
   controllers: [UsersController],
   providers: [UsersService, CuentasService, SupabaseService, AuthService],
-  exports: [UsersService],
+  exports: [UsersService, CuentasService],
 })
 export class UsersModule {}
