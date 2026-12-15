@@ -18,7 +18,7 @@ export class PlanningAgapex {
 
   vistaActual = signal<Vista>('inicio');
 
-  listaAbierta = signal<string | null>(null);
+  listaAbierta = signal<{ id: string | null }>({ id: null });
 
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -28,7 +28,7 @@ export class PlanningAgapex {
       const id = params.get('lista');
       if (!id) return;
 
-      this.listaAbierta.set(id);
+      this.listaAbierta.set({ id });
       this.vistaActual.set('listas-aerolinea');
 
       void this.router.navigate([], { queryParams: { lista: null }, replaceUrl: true });
@@ -55,7 +55,7 @@ export class PlanningAgapex {
 
   cambiarVista(vista: string) {
     if (vista === 'inicio' || vista === 'listas-aerolinea' || vista === 'rutas') {
-      this.listaAbierta.set(null);
+      this.listaAbierta.set({ id: null });
       this.vistaActual.set(vista);
     }
   }

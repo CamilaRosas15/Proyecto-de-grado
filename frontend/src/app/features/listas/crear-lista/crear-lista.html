@@ -1,14 +1,22 @@
 <button type="button" class="volver-btn" (click)="volver.emit()">← Volver</button>
 
-<h1 class="titulo">Crear lista de transporte</h1>
+<h1 class="titulo">{{ listaId ? 'Editar lista de transporte' : 'Crear lista de transporte' }}</h1>
 <p class="subtitulo">
-  Registra la información del servicio y selecciona al personal que requiere transporte.
+  @if (listaId) {
+    Marca a quien se suma, desmarca a quien ya no viaja y guarda los cambios.
+  } @else {
+    Registra la información del servicio y selecciona al personal que requiere transporte.
+  }
 </p>
+
+@if (errorLista()) {
+  <div class="aviso aviso--error" role="alert">{{ errorLista() }}</div>
+}
 
 <section class="paso">
   <header class="paso__header">
     <span class="paso__numero">1</span>
-    <h2>Seleccionar área y grupo</h2>
+    <h2>{{ listaId ? 'Área y grupo' : 'Seleccionar área y grupo' }}</h2>
   </header>
 
   <div class="paso__campos">
@@ -16,7 +24,7 @@
       <span class="campo__label">Área <span class="req">*</span></span>
       <span class="control" [class.control--error]="intentoEnviar() && !areaId()">
         <span class="ag-icon control__icono" aria-hidden="true">build</span>
-        <select [disabled]="cargandoAreas()" (change)="onAreaChange($event)">
+        <select [disabled]="!!listaId || cargandoAreas()" (change)="onAreaChange($event)">
           <option value="" [selected]="!areaId()">
             {{ cargandoAreas() ? 'Cargando áreas...' : 'Selecciona un área' }}
           </option>
@@ -39,7 +47,7 @@
       <span class="campo__label">Grupo <span class="req">*</span></span>
       <span class="control" [class.control--error]="intentoEnviar() && !!areaId() && !grupo()">
         <span class="ag-icon control__icono" aria-hidden="true">group</span>
-        <select [disabled]="!areaId() || cargandoGrupos()" (change)="onGrupoChange($event)">
+        <select [disabled]="!!listaId || !areaId() || cargandoGrupos()" (change)="onGrupoChange($event)">
           <option value="" [selected]="!grupo()">
             @if (!areaId()) { Primero selecciona un área }
             @else if (cargandoGrupos()) { Cargando grupos... }
@@ -121,13 +129,15 @@
         <p>Selecciona un área y un grupo y consulta el personal.</p>
       }
     </div>
-    <app-ag-button
-      class="accion-derecha"
-      variant="outline"
-      [disabled]="!areaId() || !grupo() || cargandoPasajeros()"
-      (clicked)="consultarPersonal()">
-      {{ cargandoPasajeros() ? 'Consultando...' : 'Consultar personal' }}
-    </app-ag-button>
+    @if (!listaId) {
+      <app-ag-button
+        class="accion-derecha"
+        variant="outline"
+        [disabled]="!areaId() || !grupo() || cargandoPasajeros()"
+        (clicked)="consultarPersonal()">
+        {{ cargandoPasajeros() ? 'Consultando...' : 'Consultar personal' }}
+      </app-ag-button>
+    }
   </header>
 
   @if (cargandoPasajeros()) {
@@ -209,9 +219,9 @@
       {{ cantidadSeleccionados() }}
       {{ cantidadSeleccionados() === 1 ? 'pasajero seleccionado' : 'pasajeros seleccionados' }}
     </span>
-    <app-ag-button [disabled]="guardando()" (clicked)="crearLista()">
+    <app-ag-button [disabled]="guardando() || (!!listaId && !consultado())" (clicked)="guardarLista()">
       <span class="ag-icon" aria-hidden="true">description</span>
-      {{ guardando() ? 'Creando...' : 'Crear lista' }}
+      {{ guardando() ? 'Guardando...' : listaId ? 'Guardar cambios' : 'Crear lista' }}
     </app-ag-button>
   </footer>
 </section>

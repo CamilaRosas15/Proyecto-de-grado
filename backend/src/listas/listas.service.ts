@@ -1,8 +1,8 @@
 import {Injectable,BadRequestException,NotFoundException,ConflictException,InternalServerErrorException,} from '@nestjs/common';
 import { SupabaseService } from '../supabase/supabase.service';
-import { UsersService, enlaceDesdeCoordenadas } from '../users/users.service';
-import { NotificacionesService } from '../notificaciones/notificaciones.service';
-import { CreateListaDto, TURNOS, Turno } from './dto/create-lista.dto';
+import { UsersService, enlaceDesdeCoordenadas, fechaBolivia } from '../users/users.service';
+import { NotificacionesService, type TipoNotificacion } from '../notificaciones/notificaciones.service';
+import { CreateListaDto, TURNOS, Turno, UpdateListaDto } from './dto/create-lista.dto';
 
 export interface ConsultaListas {
   usuarioId: string;
@@ -17,6 +17,7 @@ const SELECT_RESUMEN = `
   estado,
   creado_en,
   publicado_en,
+  cambios,
   creado_por,
   areas ( id, nombre ),
   creador:usuarios ( nombres, apellidos ),
@@ -31,6 +32,7 @@ const SELECT_DETALLE = `
   estado,
   creado_en,
   publicado_en,
+  cambios,
   creado_por,
   areas ( id, nombre ),
   creador:usuarios ( nombres, apellidos ),
@@ -50,13 +52,14 @@ function uno<T>(valor: T | T[] | null | undefined): T | null {
   return valor ?? null;
 }
 
-function hoyLaPaz(): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/La_Paz',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(new Date());
+const NOMBRE_TURNO: Record<Turno, string> = { MANANA: 'Mañana', TARDE: 'Tarde', NOCHE: 'Noche' };
+
+function fechaLegible(fecha: string): string {
+  return fecha.split('-').reverse().join('/');
+}
+
+function contarPasajeros(cantidad: number): string {
+  return `${cantidad} pasajero${cantidad === 1 ? '' : 's'}`;
 }
 
 @Injectable()
@@ -72,57 +75,14 @@ export class ListasService {
 
     const areaId = dto.area_id?.trim();
     const grupo = dto.grupo?.trim().toUpperCase();
-    const fecha = dto.fecha_servicio?.trim();
-    const turno = dto.turno?.trim().toUpperCase() as Turno;
-    const pasajeroIds = Array.isArray(dto.pasajero_ids)
-      ? [...new Set(dto.pasajero_ids.filter(id => typeof id === 'string' && id.trim()))]
-      : [];
 
-    if (!areaId || !grupo || !fecha || !turno) {
-      throw new BadRequestException(
-        'El área, grupo, fecha del servicio y turno son obligatorios',
-      );
+    if (!areaId || !grupo) {
+      throw new BadRequestException('El área y el grupo son obligatorios');
     }
 
-    if (!TURNOS.includes(turno)) {
-      throw new BadRequestException('El turno debe ser Mañana, Tarde o Noche');
-    }
-
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || isNaN(Date.parse(`${fecha}T00:00:00Z`))) {
-      throw new BadRequestException('La fecha del servicio no es válida');
-    }
-
-    if (fecha < hoyLaPaz()) {
-      throw new BadRequestException('La fecha del servicio no puede ser anterior a hoy');
-    }
-
-    if (pasajeroIds.length === 0) {
-      throw new BadRequestException('Selecciona al menos un pasajero');
-    }
-
-    const { data: area, error: areaError } = await supabase
-      .from('areas')
-      .select('id, activa')
-      .eq('id', areaId)
-      .maybeSingle();
-
-    if (areaError) {
-      throw new InternalServerErrorException('No se pudo verificar el área');
-    }
-
-    if (!area || !area.activa) {
-      throw new BadRequestException('El área seleccionada no existe o está inactiva');
-    }
-
-    const disponibles = await this.usersService.getPasajerosPorAreaYGrupo(areaId, grupo);
-    const idsDisponibles = new Set((disponibles ?? []).map(p => p.pasajero_id));
-    const invalidos = pasajeroIds.filter(id => !idsDisponibles.has(id));
-
-    if (invalidos.length > 0) {
-      throw new BadRequestException(
-        'Algunos pasajeros seleccionados no pertenecen al área y grupo indicados',
-      );
-    }
+    const { fecha, turno, pasajeroIds } = this.leerServicio(dto);
+    await this.usersService.buscarAreaActiva(areaId);
+    await this.verificarPasajeros(areaId, grupo, pasajeroIds);
 
     const { data: lista, error: listaError } = await supabase
       .from('listas_transporte')
@@ -142,13 +102,7 @@ export class ListasService {
       throw new InternalServerErrorException('No se pudo crear la lista');
     }
 
-    const { error: detalleError } = await supabase
-      .from('lista_pasajeros')
-      .insert(pasajeroIds.map(pasajero_id => ({ lista_id: lista.id, pasajero_id })));
-
-    if (detalleError) {
-      console.error('Error al registrar pasajeros de la lista:', detalleError.message);
-
+    if (!(await this.agregarPasajeros(lista.id, pasajeroIds))) {
       const { error: e } = await supabase
         .from('listas_transporte')
         .delete()
@@ -166,6 +120,86 @@ export class ListasService {
         rol: 'RESPONSABLE_AEROLINEA',
       }),
     };
+  }
+
+  async actualizar(id: string, dto: UpdateListaDto, usuarioId: string) {
+    const consulta: ConsultaListas = { usuarioId, rol: 'RESPONSABLE_AEROLINEA' };
+    const lista = await this.obtener(id, consulta);
+
+    if (lista.fecha_servicio < fechaBolivia()) {
+      throw new ConflictException('La lista es de una fecha pasada y ya no se puede editar');
+    }
+
+    const { fecha, turno, pasajeroIds } = this.leerServicio(dto);
+    const actuales = new Map<string, string>(
+      lista.pasajeros.map((p: any) => [p.pasajero_id, `${p.nombres} ${p.apellidos}`.trim()]),
+    );
+    const agregados = pasajeroIds.filter(p => !actuales.has(p));
+    const quitados = [...actuales.keys()].filter(p => !pasajeroIds.includes(p));
+
+    const nombres = await this.verificarPasajeros(lista.area_id, lista.grupo, agregados);
+
+    const cambios = [
+      quitados.length && `Se quitó a: ${quitados.map(p => actuales.get(p)).join(', ')}.`,
+      agregados.length && `Se agregó a: ${agregados.map(p => nombres.get(p)).join(', ')}.`,
+      fecha !== lista.fecha_servicio &&
+        `La fecha cambió de ${fechaLegible(lista.fecha_servicio)} a ${fechaLegible(fecha)}.`,
+      turno !== lista.turno &&
+        `El turno cambió de ${NOMBRE_TURNO[lista.turno]} a ${NOMBRE_TURNO[turno]}.`,
+    ].filter(Boolean);
+
+    if (cambios.length === 0) {
+      throw new BadRequestException('No hiciste ningún cambio en la lista');
+    }
+
+    const enviada = lista.estado === 'PUBLICADA';
+
+    const guardado =
+      (await this.agregarPasajeros(id, agregados)) &&
+      (await this.quitarPasajeros(id, quitados)) &&
+      (await this.guardarDatos(id, {
+        fecha_servicio: fecha,
+        turno,
+        ...(enviada ? { cambios: [lista.cambios, ...cambios].filter(Boolean).join('\n') } : {}),
+      }));
+
+    if (!guardado) {
+      await this.quitarPasajeros(id, agregados);
+      await this.agregarPasajeros(id, quitados);
+      throw new InternalServerErrorException('No se pudieron guardar los cambios de la lista');
+    }
+
+    const actualizada = await this.obtener(id, consulta);
+
+    if (enviada) {
+      await this.avisarPlanificadora(
+        actualizada,
+        'GENERAL',
+        'Lista actualizada',
+        `${cambios.join(' ')} Ahora tiene ${contarPasajeros(pasajeroIds.length)}. Revisa la programación.`,
+      );
+    }
+
+    return {
+      mensaje: enviada
+        ? 'La lista se actualizó y se avisó a la Planificadora AGAPEX.'
+        : 'La lista se actualizó correctamente.',
+      lista: actualizada,
+    };
+  }
+
+  async marcarRevisada(id: string, cambiosVistos: string, consulta: ConsultaListas) {
+    const lista = await this.obtener(id, consulta);
+
+    if (lista.cambios && lista.cambios !== cambiosVistos) {
+      throw new ConflictException('La lista volvió a cambiar. Ábrela de nuevo para ver los últimos cambios');
+    }
+
+    if (!(await this.guardarDatos(id, { cambios: null }))) {
+      throw new InternalServerErrorException('No se pudo marcar la lista como revisada');
+    }
+
+    return { mensaje: 'Lista marcada como revisada', lista: { ...lista, cambios: null } };
   }
 
   async listar(consulta: ConsultaListas, fecha?: string) {
@@ -285,7 +319,13 @@ export class ListasService {
 
     const listaPublicada = await this.obtener(id, { usuarioId, rol: 'RESPONSABLE_AEROLINEA' });
 
-    await this.avisarListaEnviada(listaPublicada);
+    await this.avisarPlanificadora(
+      listaPublicada,
+      'LISTA_ENVIADA',
+      'Nueva lista',
+      `La aerolínea envió la lista del ${fechaLegible(listaPublicada.fecha_servicio)} ` +
+        `(turno ${NOMBRE_TURNO[listaPublicada.turno]}) con ${contarPasajeros(listaPublicada.cantidad_pasajeros)}.`,
+    );
 
     return {
       mensaje: 'Lista publicada correctamente',
@@ -293,29 +333,106 @@ export class ListasService {
     };
   }
 
-  private async avisarListaEnviada(lista: {
-    id: string;
-    area_nombre: string;
-    grupo: string;
-    fecha_servicio: string;
-    turno: Turno;
-    pasajeros?: unknown[];
-  }) {
-    const turnos: Record<Turno, string> = { MANANA: 'Mañana', TARDE: 'Tarde', NOCHE: 'Noche' };
-    const [anio, mes, dia] = lista.fecha_servicio.split('-');
-    const cantidad = lista.pasajeros?.length ?? 0;
+  private leerServicio(dto: UpdateListaDto) {
+    const fecha = dto.fecha_servicio?.trim();
+    const turno = dto.turno?.trim().toUpperCase() as Turno;
+    const pasajeroIds = Array.isArray(dto.pasajero_ids)
+      ? [...new Set(dto.pasajero_ids.filter(id => typeof id === 'string' && id.trim()))]
+      : [];
 
+    if (!fecha || !turno) {
+      throw new BadRequestException('La fecha del servicio y el turno son obligatorios');
+    }
+
+    if (!TURNOS.includes(turno)) {
+      throw new BadRequestException('El turno debe ser Mañana, Tarde o Noche');
+    }
+
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || isNaN(Date.parse(`${fecha}T00:00:00Z`))) {
+      throw new BadRequestException('La fecha del servicio no es válida');
+    }
+
+    if (fecha < fechaBolivia()) {
+      throw new BadRequestException('La fecha del servicio no puede ser anterior a hoy');
+    }
+
+    if (pasajeroIds.length === 0) {
+      throw new BadRequestException('Selecciona al menos un pasajero');
+    }
+
+    return { fecha, turno, pasajeroIds };
+  }
+
+  private async verificarPasajeros(areaId: string, grupo: string, pasajeroIds: string[]) {
+    const disponibles = await this.usersService.getPasajerosPorAreaYGrupo(areaId, grupo);
+    const nombres = new Map<string, string>(
+      (disponibles ?? []).map((p: any) => {
+        const usuario = uno<any>(uno<any>(p.pasajeros)?.usuarios);
+        return [p.pasajero_id, `${usuario?.nombres ?? ''} ${usuario?.apellidos ?? ''}`.trim()];
+      }),
+    );
+
+    if (pasajeroIds.some(id => !nombres.has(id))) {
+      throw new BadRequestException(
+        'Algunos pasajeros seleccionados no pertenecen al área y grupo indicados',
+      );
+    }
+
+    return nombres;
+  }
+
+  private async agregarPasajeros(listaId: string, pasajeroIds: string[]): Promise<boolean> {
+    if (pasajeroIds.length === 0) return true;
+
+    const { error } = await this.supabaseService.client
+      .from('lista_pasajeros')
+      .insert(pasajeroIds.map(pasajero_id => ({ lista_id: listaId, pasajero_id })));
+
+    if (error) console.error('Error al agregar pasajeros a la lista:', error.message);
+    return !error;
+  }
+
+  private async quitarPasajeros(listaId: string, pasajeroIds: string[]): Promise<boolean> {
+    if (pasajeroIds.length === 0) return true;
+
+    const { error } = await this.supabaseService.client
+      .from('lista_pasajeros')
+      .delete()
+      .eq('lista_id', listaId)
+      .in('pasajero_id', pasajeroIds);
+
+    if (error) console.error('Error al quitar pasajeros de la lista:', error.message);
+    return !error;
+  }
+
+  private async guardarDatos(
+    id: string,
+    datos: { fecha_servicio?: string; turno?: Turno; cambios?: string | null },
+  ): Promise<boolean> {
+    const { error } = await this.supabaseService.client
+      .from('listas_transporte')
+      .update(datos)
+      .eq('id', id);
+
+    if (error) console.error('Error al actualizar la lista:', error.message);
+    return !error;
+  }
+
+  private async avisarPlanificadora(
+    lista: { id: string; area_nombre: string; grupo: string },
+    tipo: TipoNotificacion,
+    asunto: string,
+    mensaje: string,
+  ) {
     try {
       await this.notificacionesService.crearParaRol('PLANIFICADOR', {
-        tipo: 'LISTA_ENVIADA',
-        titulo: `Nueva lista: ${lista.area_nombre} – Grupo ${lista.grupo}`,
-        mensaje:
-          `La aerolínea envió la lista del ${dia}/${mes}/${anio} (turno ${turnos[lista.turno]}) ` +
-          `con ${cantidad} pasajero${cantidad === 1 ? '' : 's'}.`,
+        tipo,
+        titulo: `${asunto}: ${lista.area_nombre} – Grupo ${lista.grupo}`,
+        mensaje,
         enlace: `/planning-agapex?lista=${lista.id}`,
       });
     } catch (error) {
-      console.error('No se pudo notificar la lista enviada:', error);
+      console.error('No se pudo notificar a la planificadora:', error);
     }
   }
 
@@ -341,6 +458,7 @@ export class ListasService {
       estado: l.estado as 'BORRADOR' | 'PUBLICADA',
       creado_en: l.creado_en,
       publicado_en: l.publicado_en,
+      cambios: (l.cambios ?? null) as string | null,
       creado_por_nombre: creador ? `${creador.nombres} ${creador.apellidos}`.trim() : '',
     };
   }

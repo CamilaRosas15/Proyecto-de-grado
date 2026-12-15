@@ -53,10 +53,10 @@
       }
 
       @case ('listas-aerolinea') {
-        @for (id of [listaAbierta()]; track id) {
+        @for (lista of [listaAbierta()]; track lista) {
           <app-listas-consulta
             modo="agapex"
-            [listaInicialId]="id"
+            [listaInicialId]="lista.id"
             (volver)="cambiarVista('inicio')" />
         }
       }

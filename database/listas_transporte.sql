@@ -12,6 +12,9 @@ create table if not exists public.listas_transporte (
   publicado_en   timestamptz
 );
 
+alter table public.listas_transporte
+  add column if not exists cambios text;
+
 create table if not exists public.lista_pasajeros (
   id          uuid primary key default gen_random_uuid(),
   lista_id    uuid not null references public.listas_transporte(id) on delete cascade,
